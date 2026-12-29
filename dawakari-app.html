@@ -608,7 +608,7 @@ F_(96,'دەنگی کلیک'),
 F_(97,'مۆدی سادە','.grid{grid-template-columns:1fr}button{font-size:19px;padding:15px}'),
 F_(98,'مۆدی خێرا','*{animation:none!important;transition:none!important;backdrop-filter:none!important;box-shadow:none!important}')];
 const fxStyle=document.head.appendChild(document.createElement('style'));
-const canFx=()=>adm&&['owner','manager'].includes(role());
+const canFx=()=>adm&&role()==='owner';
 const fxBtn=document.body.appendChild(document.createElement('button'));
 fxBtn.textContent='✨ دیزاینەکانی ئەپ';fxBtn.style.cssText='position:fixed;bottom:90px;left:12px;z-index:20;display:none';
 const dlg=document.body.appendChild(document.createElement('dialog'));
