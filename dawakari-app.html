@@ -113,7 +113,7 @@ const ADMIN_DOMAIN = 'dawakari.app';
 const DEFAULTS={
  settings:{name:'داواکاری',tag:'داواکردن بە ئاسانی',logo:'🛍️',color:'#2f6fe4',wa:'',
   banners:['هەزاران کاڵا بە نرخی گونجاو | تەنها لە داواکاری','بە ئاسانی داوا بکە | گەیاندن بۆ شارەکەت'],
-  phone:'',usd:0,min:0,freeOver:0,giftOver:0,gift:'',eta:'',low:5,coupons:[],pays:['پارەدان لە کاتی وەرگرتن','FIB=','FastPay=','ZainCash='],times:['هەر کاتێک','بەیانی','ئێوارە'],faq:'',about:'',terms:'',
+  phone:'',usd:0,min:0,freeOver:0,giftOver:0,gift:'',eta:'',low:5,coupons:[],pays:['پارەدان لە کاتی وەرگرتن','FIB=','FastPay=','ZainCash=','ماستەرکارد='],times:['هەر کاتێک','بەیانی','ئێوارە'],faq:'',about:'',terms:'',
   cats:['خۆراک','خواردنەوە','شیرینی','جلوبەرگ','مۆبایل','هیتر'],
   cities:['هەولێر=0','سلێمانی=0','دهۆک=0','کەرکوک=0','هەڵەبجە=0','زاخۆ=0','سۆران=0','ڕانیە=0']},
  products:[{id:'s1',n:'برنج (نموونە)',c:'خۆراک',p:15000,pcs:1,kg:10},{id:'s2',n:'ئاو، کارتۆن (نموونە)',c:'خواردنەوە',p:3000,pcs:12,kg:6}]
@@ -144,12 +144,12 @@ async function setSt(o,status){const x={status,upd:Date.now()};
  if(status===3&&o.status!==3){x.doneAt=Date.now();const c=itemsCost(o);if(c!=null)await db_.setCost('o_'+o.id,c)}
  await db_.patchOrder(o.id,x);await log('#'+o.no+' ← '+stName(status))}
 let M=[];
-const KIND={chat:'💬 چات',complaint:'⚠️ سکاڵا',request:'🔎 داوای کاڵا'};
+const KIND={chat:'💬 چات',complaint:'⚠️ سکاڵا',request:'🔎 داوای کاڵا',sell:'🏷️ فرۆشتنی کاڵا'};
 const msgs=uid=>M.filter(m=>m.uid===uid).sort((a,b)=>a.ts-b.ts);
 const notes=()=>me?[...M.filter(m=>(m.uid===me.uid&&m.from==='s')||m.uid==='all').map(m=>({ts:m.ts,t:(m.uid==='all'?'📢 ':'💬 ')+m.text})),...O.filter(o=>o.upd).map(o=>({ts:o.upd,t:'#'+o.no+' '+stName(o.status)}))].sort((a,b)=>b.ts-a.ts).slice(0,50):[];
 const unread=()=>notes().filter(n=>n.ts>load('readN',0)).length;
 function ping(){if(adm)return;const n=notes()[0];if(!n||n.ts<=load('pinged',0))return;keep('pinged',n.ts);try{if(Notification.permission==='granted')new Notification(S.name,{body:n.t})}catch{}}
-const bubble=m=>`<div class="row ${m.from==='s'?'msg':''}"><small>${m.from==='s'?esc(S.name):esc(m.name)} · ${KIND[m.type]||''} · ${new Date(m.ts).toLocaleString('en-GB')}</small><div class="pre">${esc(m.text)}</div></div>`;
+const bubble=m=>`<div class="row ${m.from==='s'?'msg':''}"><small>${m.from==='s'?esc(S.name):esc(m.name)} · ${KIND[m.type]||''} · ${new Date(m.ts).toLocaleString('en-GB')}</small><div class="pre">${esc(m.text)}</div>${sellExtra(m)}</div>`;
 const contact=()=>`<div class="btns">${S.phone?`<a class="row" href="tel:${esc(S.phone)}">📞 تەلەفۆن</a>`:''}${S.wa?`<a class="row" href="https://wa.me/${esc(S.wa)}" target="_blank" rel="noopener">🟢 واتسئاپ</a>`:''}${btn('tab','💬 چات','chat')}${btn('tab','🔔 ئاگاداری'+(unread()?' ('+unread()+')':''),'notes')}</div>`;
 function supportView(){
  if(tab==='notes'){const L=notes();keep('readN',Date.now());return `<h2>ئاگادارکردنەوەکان</h2>${btn('perm','🔔 چالاککردنی ئاگاداری','','wide')}`+(L.map(n=>`<div class="row"><div class="pre">${esc(n.t)}</div><small>${new Date(n.ts).toLocaleString('en-GB')}</small></div>`).join('')||'<p>هیچ ئاگادارییەک نییە.</p>')}
@@ -523,9 +523,36 @@ function render(){
  const t=adm?[['orders','📋','داواکاری'],['dash','📊','داشبۆرد'],['products','🏷️','کاڵاکان'],['settings','⚙️','ڕێکخستن'],['staff','👥','ستاف'],['log','🕘','مێژوو'],['drive','🚚','گەیاندن'],['inbox','✉️','نامە'],['out','🚪','دەرچوون']].filter(x=>x[0]==='out'||tabsFor().includes(x[0])):me?[['home','🏠','سەرەکی'],['cart','🛒','سەبەتە'],['fav','🤍','دڵخواز'],['orders','📦','داواکارییەکانم'],['me','👤','پرۆفایل']]:[];
  $('n').hidden=!t.length;$('n').style.display=t.length?'flex':'none';
  $('n').innerHTML=t.map(x=>`<button class="${x[0]===(adm?atab:tab)?'on':''}" data-a="${adm?(x[0]==='out'?'logout':'atab'):'tab'}" data-id="${x[0]}"><span>${x[1]}</span>${x[2]}${adm&&x[0]==='dash'&&lowList().length?` <i class="badge">${lowList().length}</i>`:''}</button>`).join('');
- $('lang').value=lang;intro();translate();applyFx();
+ $('lang').value=lang;intro();translate();applyFx();sellUI();greet();
 }
 
+
+/* ====== فرۆشتنی کاڵای کڕیار + پێشوازی ====== */
+const sellBtn=document.body.appendChild(document.createElement('button'));
+sellBtn.textContent='➕ کاڵاکەم بفرۆشە';sellBtn.className='pri';sellBtn.style.cssText='position:fixed;bottom:90px;right:12px;z-index:20;display:none';
+const sellDlg=document.body.appendChild(document.createElement('dialog'));
+sellDlg.style.cssText='width:min(94vw,440px);max-height:85vh;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:22px';
+const sellUI=()=>{sellBtn.style.display=me&&!adm&&tab==='home'?'block':'none'};
+sellBtn.onclick=()=>{sellDlg.innerHTML='<h2>کاڵاکەت بفرۆشە</h2><input id="xn" placeholder="ناوی کاڵا" maxlength="60"><input id="xp" inputmode="numeric" placeholder="نرخ (دینار)"><textarea id="xd" placeholder="باسی کاڵاکە" maxlength="400"></textarea><label for="xf">وێنەی کاڵا</label><input id="xf" type="file" accept="image/*"><p id="xe" class="red" role="alert"></p><button class="pri wide" value="send">ناردن بۆ پەسەندکردن</button><button class="wide" value="x">داخستن</button>';sellDlg.showModal()};
+sellDlg.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.value==='x')return sellDlg.close();
+ const q=k=>sellDlg.querySelector(k),n=q('#xn').value.trim(),price=num(latin(q('#xp').value)),info=q('#xd').value.trim(),f=q('#xf').files[0];
+ if(!n||!(price>0)||!f){q('#xe').textContent='ناو، نرخ و وێنە پێویستن.';return}
+ b.disabled=true;
+ try{const img=await shrink(f);await db_.addMsg({uid:me.uid,name:me.name,phone:me.phone,from:'c',type:'sell',text:`${n}\nنرخ: ${money(price)}\n${info}`,item:{n,p:price,info},img,ts:Date.now()});
+  sellDlg.innerHTML='<h2>نێردرا ✅</h2><p>دوای پەسەندکردن لە ئەپەکەدا دەردەکەوێت.</p><button class="pri wide" value="x">باشە</button>'}
+ catch{b.disabled=false;q('#xe').textContent='نەنێردرا. ئینتەرنێت بپشکنە و دووبارە هەوڵ بدەرەوە.'}};
+const sellExtra=m=>m.type!=='sell'?'':(safeImg(m.img)?`<img class="prev" src="${m.img}" alt="">`:'')+(adm&&['owner','manager'].includes(role())?(P.some(x=>x.id==='u'+m.ts)?'<small>پەسەند کراوە ✅</small>':`<button class="pri" data-sell="${+m.ts}">پەسەندکردن و بڵاوکردنەوە</button>`):'');
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-sell]');if(!b||!adm||!['owner','manager'].includes(role()))return;
+ const m=M.find(x=>x.type==='sell'&&x.ts===+b.dataset.sell);if(!m?.item)return;b.disabled=true;
+ const info=String(m.item.info||'');
+ try{await db_.saveProduct({id:'u'+m.ts,n:String(m.item.n),c:'فرۆشیاران',p:num(m.item.p),pcs:1,kg:0,img:safeImg(m.img)?m.img:'',desc:info,seller:String(m.name)});b.textContent='بڵاوکرایەوە ✅'}
+ catch{b.disabled=false;alert('بڵاو نەکرایەوە. ئینتەرنێت و مۆڵەتەکان بپشکنە.')}});
+let greeted=false;
+function greet(){if(greeted||adm)return;greeted=true;
+ const w=document.body.appendChild(document.createElement('div'));
+ w.style.cssText='position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;background:radial-gradient(circle at 20% 15%,#2f6fe4aa,transparent 45%),radial-gradient(circle at 85% 80%,#a855f7aa,transparent 45%),#0b1030;transition:opacity .4s';
+ w.innerHTML=`<div style="font-size:80px">${esc(S.logo)}</div><h2 style="font-size:28px;margin:0">بەخێربێیت${me?.name?'، '+esc(me.name):''} 👋</h2><p>${esc(S.name)}<br>${esc(S.tag)}</p><button class="pri" style="min-width:180px">دەستپێبکە</button>`;
+ const bye=()=>{w.style.opacity=0;setTimeout(()=>w.remove(),400)};w.querySelector('button').onclick=bye;setTimeout(bye,4000)}
 /* ====== دیزاینەکانی بەڕێوەبەر ====== */
 const F_=(n,l,c)=>[n,l,c];
 const g=(x)=>`body{background:${x}}`, card='.card,.row', bg=(n,l,x)=>F_(n,l,`html{background:${x} fixed}body{background:transparent}`);
