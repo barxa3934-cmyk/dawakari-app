@@ -162,6 +162,8 @@ const TR=Object.fromEntries(`سەرەکی|الرئيسية|Home|سەرەکی
 کاڵا هەڵبژێرە|اختر المنتجات|Choose products|کەلوپەلان هەلبژێرە
 بیخە ناو سەبەتە و داوا بنێرە|أضفها للسلة وأرسل الطلب|Add to cart and order|بکە د سەلکێ دا و داخوازیێ فرێکە
 بارودۆخی داواکارییەکەت ببینە|تابع حالة طلبك|Track your order|ڕەوشا داخوازیا خۆ ببینە`.split('\n').map(l=>{const p=l.split('|');return[p[0],p]}));
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('dk2_'+k))??d}catch{return d}};
+const keep=(k,v)=>{try{localStorage.setItem('dk2_'+k,JSON.stringify(v));return true}catch{return false}};
 let lang=load('lang','ckb'),adImg=null,step=0;
 const LI={ckb:0,ar:1,en:2,bad:3};
 const tr=t=>{const m=t.match(/^([^\p{L}]*)(.*?)(\s*[:(].*|[^\p{L}.؟]*)$/su);const x=m&&TR[m[2].trim()];return x?m[1]+x[LI[lang]]+m[3]:t};
@@ -179,8 +181,6 @@ function fly(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;c
 let installEv;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 const $=id=>document.getElementById(id);
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('dk2_'+k))??d}catch{return d}};
-const keep=(k,v)=>{try{localStorage.setItem('dk2_'+k,JSON.stringify(v));return true}catch{return false}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const latin=s=>String(s??'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776);
 const num=s=>Number(latin(s).replace(/[,،\s]/g,'').replace('٫','.'))||0;
