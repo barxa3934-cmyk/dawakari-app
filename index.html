@@ -273,6 +273,7 @@ const TR=Object.fromEntries(`سەرەکی|الرئيسية|Home|سەرەکی
 دەستکاری پرۆفایل|تعديل الحساب|Edit profile|دەستکاریا پرۆفایلی
 ناونیشانەکانم|عناويني|My addresses|ناڤنیشانێن من
 خۆتۆمارکردن|التسجيل|Register|خۆتومارکرن
+بۆ ناردنی داواکاری خۆت تۆمار بکە|سجّل لإرسال طلبك|Register to send your order|بۆ فرێکرنا داخوازیێ خۆ تومار بکە
 دانانی ئەپ لەسەر شاشە|تثبيت التطبيق|Install app|دانانا ئەپی ل سەر شاشێ
 دەستپێبکە|ابدأ|Start|دەستپێبکە
 کاڵا هەڵبژێرە|اختر المنتجات|Choose products|کەلوپەلان هەلبژێرە
@@ -291,7 +292,7 @@ function translate(){const h=document.documentElement;h.lang=lang==='bad'?'ku-Ar
 function intro(){$('intro')?.remove();if(APP==='admin'||adm||load('intro',0))return;
  const [i,t]=[['🛍️','کاڵا هەڵبژێرە'],['🛒','بیخە ناو سەبەتە و داوا بنێرە'],['🚚','بارودۆخی داواکارییەکەت ببینە']][step];
  document.body.insertAdjacentHTML('beforeend',`<div id="intro" role="dialog" aria-modal="true"><div style="font-size:72px">${i}</div><h2>${t}</h2><p>${step+1} / 3</p>${btn('intro',step<2?'⬅️':'دەستپێبکە','','pri')}</div>`)}
-function fly(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=document.querySelector('nav [data-id=cart]');if(!c)return;
+function fly(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=document.getElementById('fab');if(!c)return;
  const r=c.getBoundingClientRect(),e=document.createElement('div');e.textContent='🛍️';e.style.cssText='position:fixed;left:50%;top:45%;font-size:40px;z-index:20;pointer-events:none';document.body.append(e);
  const b=e.getBoundingClientRect();e.animate([{transform:'none'},{transform:`translate(${r.x+r.width/2-b.x-20}px,${r.y-b.y}px) scale(.3)`}],{duration:600,easing:'ease-in'}).onfinish=()=>{e.remove();c.animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],300)}}
 let installEv;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e});
@@ -463,6 +464,7 @@ const isLoc=u=>/^https:\/\/maps\.google\.com\/\?q=[-\d.,]+$/.test(u||'');
 const mapLink=u=>isLoc(u)?`<a href="${u}" target="_blank" rel="noopener">📍 بینین لەسەر نەخشە</a>`:'';
 const mapBox=u=>isLoc(u)?`<iframe class="map" loading="lazy" title="نەخشە" src="${u}&z=16&output=embed"></iframe>${mapLink(u)}`:'';
 function reviewBox(x){
+  if(!me)return `<h2>هەڵسەنگاندن و کۆمێنت ${rating(x.id)}</h2>${revs(x.id).map(y=>revRow(y,false)).join('')}`;
  const mine=revs(x.id).find(y=>y.uid===me.uid),n=opt.stars||mine?.stars||0;
  return `<h2>هەڵسەنگاندن و کۆمێنت ${rating(x.id)}</h2><div class="chips">${[1,2,3,4,5].map(i=>btn('star',i<=n?'★':'☆',i,'st')).join('')}</div>${area('rt','کۆمێنتەکەت',mine?.text||'')}${btn('review',mine?'نوێکردنەوە':'ناردن',x.id,'pri wide')}${revs(x.id).map(y=>revRow(y,y.uid===me.uid)).join('')}`;
 }
@@ -564,6 +566,10 @@ function adminView(){
  return `<h2>ڕێکخستنی ئەپ</h2><label for="ad">وێنەی ڕیکلام</label><input id="ad" type="file" accept="image/*">${safeImg(adImg??S.adimg)?`<img class="prev" src="${adImg??S.adimg}" alt="">${btn('rmad','سڕینەوەی ڕیکلام','','red')}`:''}${area('sar','کرێی گەڕەک: شار/گەڕەک=نرخ (هەر دێڕێک یەک)',(S.areas||[]).join('\n'))}${field('skf','کیلۆی بێ کرێی زیادە',S.kgfree||0)}${field('skp','کرێی هەر کیلۆیەکی زیادە (0 = ناچالاک)',S.kgfee||0)}${area('sbr','لقەکان: ناوی لق=شار،شار',(S.branches||[]).join('\n'))}${t('sn','ناوی ئەپ',S.name)}${t('st','ژێر ناو',S.tag)}${t('sl','لۆگۆ (ئیمۆجی)',S.logo)}${field('sc','ڕەنگ',S.color,'color')}${field('sph','ژمارەی تەلەفۆن',S.phone,'tel','tel')}${field('sw','ژمارەی واتسئاپ (بە 964)',S.wa,'tel','tel')}${t('su','نرخی ١ دۆلار بە دینار (0 = شاراوە)',S.usd)}${t('smin','کەمترین بڕی داواکاری',S.min)}${t('sfree','گەیاندنی بەخۆڕایی لە بڕی',S.freeOver)}${t('sgo','دیاری لە بڕی',S.giftOver)}${t('sg','ناوی دیاری',S.gift)}${t('spv','نرخی ١ خاڵ بە دینار (0 = ناچالاک)',S.pval||0)}${t('sro','داشکاندنی هاوڕێی نوێ بە دینار (0 = ناچالاک)',S.refoff||0)}${t('srg','دیاری بۆ هێنەری هاوڕێ (دەق)',S.refgift||'')}${t('sen','ناوی ئۆفەری جەژن',S.eidn||'')}${t('sep','ڕێژەی داشکاندنی جەژن ٪ (0 = ناچالاک)',S.eidp||0)}${field('sef','لە ڕێکەوتی',S.eidf,'date')}${field('set2','تا ڕێکەوتی',S.eidt,'date')}${t('seta','کاتی خەمڵێنراوی گەیاندن',S.eta)}${t('slow','ئاگاداری کۆگا لە ژمارە',S.low)}${L('sb','ڕیکلامەکان (ناونیشان | دەق)',S.banners)}${L('sk','جۆرەکانی کاڵا',S.cats)}${L('sy','شار=کرێی گەیاندن',S.cities)}${L('scp','کۆدی داشکاندن (کۆد=ڕێژە)',S.coupons)}${L('spay','ڕێگای پارەدان (ناو=ژمارەی هەژمار)',S.pays)}${L('stm','کاتەکانی گەیاندن',S.times)}${area('sfaq','پرسیارە باوەکان',S.faq)}${area('sab','دەربارەی ئێمە',S.about)}${area('str','مەرجەکان',S.terms)}${field('smaxo','زۆرترین داواکاری چاوەڕوان (0 = بێ سنوور)',S.maxo??3)}${field('sidle','دەرچوونی خۆکار (خولەک)',S.idle||15)}${select('sver','پشتڕاستکردنەوەی مۆبایل پێویستە',['نەخێر','بەڵێ'],S.verify)}${btn('saves','پاشەکەوتکردن','','pri wide')}${btn('qr','🔳 QR کۆدی ئەپ','','wide')}<label for="rst">گەڕاندنەوەی باکئەپ (کاڵا و ڕێکخستن)</label><input id="rst" type="file" accept=".json">`;
 }
 
+function guestCart(){
+  const L=items();if(!L.length)return '<h2>سەبەتە</h2><p>سەبەتەکەت بەتاڵە.</p>';
+  return '<h2>سەبەتە</h2>'+L.map(x=>`<div class="row">${esc(x.n)} ${esc(x.o)} × ${x.q} = ${money(x.p*x.q)}<div class="btns">${btn('inc','+',x.k)}${btn('sub','−',x.k)}</div></div>`).join('')+`<div class="row"><b>کۆی گشتی: ${money(sum())}</b></div><p>بۆ ناردنی داواکاری خۆت تۆمار بکە</p>`+authView();
+}
 function cartView(){
  const L=items();if(!L.length)return '<h2>سەبەتە</h2><p>سەبەتەکەت بەتاڵە.</p>';
  const C=cities(),city=val('ocity',me.city),B=bill(city),pays=pairs(S.pays).filter((y,i)=>i===0||y[1]);
@@ -576,7 +582,7 @@ const billHtml=city=>{const B=bill(city);const need=(n,t)=>n>B.sub?`<small>${mon
 
 function customerView(){
  
- if(!me)return authView();
+ if(!me&&['orders','me','edit','chat','complaint','request','notes'].includes(tab)&&!view)return authView();
  const x=view&&prod(view);if(x&&!x.hidden)return productView(x);
  if(tab==='edit')return registerView()+btn('tab','گەڕانەوە','me','wide');
  if(['chat','complaint','request','notes'].includes(tab))return supportView();
@@ -584,9 +590,10 @@ function customerView(){
  if(tab==='orders')return '<h2>داواکارییەکانم</h2>'+(O.length?sorted().map(orderCard).join(''):'<p>هێشتا داواکاری نییە.</p>');
  if(tab==='me'){
   const info=(h,t)=>t?`<details class="row"><summary>${h}</summary><div class="pre">${esc(t)}</div></details>`:'';
-  return `<h2>پرۆفایل</h2>${btn('clogout','🚪 چوونەدەرەوە','','wide red')}<div class="row"><b>${esc(me.name)}</b><br>${esc(me.phone)}<br>${esc(me.city)}<br>👛 جزدان: ${money(acc(me.uid).wallet)}<br>${acc(me.uid).debt>0?'📒 قەرز: '+money(acc(me.uid).debt)+'<br>':''}⭐ خاڵەکانت: ${points()}${num(S.pval)>0?' = '+money(points()*num(S.pval)):''}</div>${num(S.refoff)>0?`<div class="row">🤝 کۆدی تۆ: <b>${myCode(me.uid)}</b><br><small>هاوڕێکەت لە یەکەم داواکاریدا ${money(num(S.refoff))} داشکاندنی دەبێت. ${esc(S.refgift||'')}</small></div>`:''}${FIREBASE&&db_.vphone()!==intl(me.phone)?`<div class="row">${btn('vsend','ناردنی کۆدی پشتڕاستکردنەوە')}${field('vcode','کۆد','','text','numeric')}${btn('vok','پشتڕاستکردنەوە','','pri wide')}</div>`:''}${btn('qr','🔳 QR کۆدی ئەپ','','wide')}${btn('tab','❤️ دڵخوازەکان','fav','wide')}${addrBox()}${btn('tab','دەستکاری پرۆفایل','edit','wide')}${btn('theme','🌓 تاریک / ڕووناک','','wide')}${btn('font','🔠 قەبارەی نووسین','','wide')}${btn('install','📲 دانانی ئەپ لەسەر شاشە','','wide')}${contact()}${btn('tab','⚠️ سکاڵا','complaint','wide')}${btn('tab','🔎 داواکردنی کاڵای نەبوو','request','wide')}${info('پرسیارە باوەکان',S.faq)}${info('دەربارەی ئێمە',S.about)}${info('مەرجەکان',S.terms)}${btn('tab','بەڕێوەبەر','login','wide')}`;
+  return `<h2>پرۆفایل</h2>${btn('clogout','🚪 چوونەدەرەوە','','wide red')}<div class="row"><b>${esc(me.name)}</b><br>${esc(me.phone)}<br>${esc(me.city)}<br>👛 جزدان: ${money(acc(me.uid).wallet)}<br>${acc(me.uid).debt>0?'📒 قەرز: '+money(acc(me.uid).debt)+'<br>':''}⭐ خاڵەکانت: ${points()}${num(S.pval)>0?' = '+money(points()*num(S.pval)):''}</div>${num(S.refoff)>0?`<div class="row">🤝 کۆدی تۆ: <b>${myCode(me.uid)}</b><br><small>هاوڕێکەت لە یەکەم داواکاریدا ${money(num(S.refoff))} داشکاندنی دەبێت. ${esc(S.refgift||'')}</small></div>`:''}${FIREBASE&&db_.vphone()!==intl(me.phone)?`<div class="row">${btn('vsend','ناردنی کۆدی پشتڕاستکردنەوە')}${field('vcode','کۆد','','text','numeric')}${btn('vok','پشتڕاستکردنەوە','','pri wide')}</div>`:''}${btn('qr','🔳 QR کۆدی ئەپ','','wide')}${btn('tab','❤️ دڵخوازەکان','fav','wide')}${addrBox()}${btn('tab','دەستکاری پرۆفایل','edit','wide')}${btn('theme','🌓 تاریک / ڕووناک','','wide')}${btn('font','🔠 قەبارەی نووسین','','wide')}${btn('install','📲 دانانی ئەپ لەسەر شاشە','','wide')}${contact()}${btn('tab','⚠️ سکاڵا','complaint','wide')}${btn('tab','🔎 داواکردنی کاڵای نەبوو','request','wide')}${info('پرسیارە باوەکان',S.faq)}${info('دەربارەی ئێمە',S.about)}${info('مەرجەکان',S.terms)}`;
  }
- if(tab==='cart')return (editing?'<div class="row msg">✏️ دەستکاری داواکاری '+esc(O.find(o=>o.id===editing)?.no)+btn('noedit','پاشگەزبوونەوە')+'</div>':'')+cartView();
+ if(tab==='cart'&&!me)return guestCart();
+  if(tab==='cart')return (editing?'<div class="row msg">✏️ دەستکاری داواکاری '+esc(O.find(o=>o.id===editing)?.no)+btn('noedit','پاشگەزبوونەوە')+'</div>':'')+cartView();
  const B=S.banners.length?S.banners[slide%S.banners.length].split('|'):null;
  const recent=seen.map(prod).filter(x=>x&&!x.hidden).slice(0,4);
  return `<input id="q" autocomplete="off" aria-label="گەڕان" placeholder="🔍 گەڕان بەدوای کاڵا" value="${esc(q)}"><div id="sg">${suggest()}</div>${contact()}${safeImg(S.adimg)?`<img class="big" src="${S.adimg}" alt="ڕیکلام">`:''}${eidOn()?`<div class="ban"><b>🎉 ${esc(S.eidn||'ئۆفەری جەژن')}</b><br>${num(S.eidp)}٪ داشکاندن لەسەر هەموو کاڵاکان${S.eidt?' تا '+esc(S.eidt):''}</div>`:''}${B?`<div class="ban"><b>${esc(B[0])}</b><br>${esc(B[1])}</div>`:''}<div class="chips">${['هەموو','داشکاندن',...S.cats].map(c=>btn('cat',esc(c),c,c===cat?'pri':'')).join('')}</div>${subChips()}<select id="sort" aria-label="ڕیزکردن">${[['new','نوێترین'],['low','هەرزانترین'],['high','گرانترین'],['top','تایبەتەکان'],['best','پڕفرۆشترین']].map(o=>`<option value="${o[0]}" ${o[0]===sortBy?'selected':''}>${o[1]}</option>`).join('')}</select>${btn('instock',stockOnly?'✅ تەنها بەردەست':'تەنها بەردەست','',stockOnly?'pri':'')}<div id="l">${list()}</div>${recent.length?'<h2>دوا بینراوەکان</h2>'+cards(recent):''}`;
@@ -594,7 +601,7 @@ function customerView(){
 
 let ready=false;
 const LOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="13" fill="#10243f"/><path d="M13 19h22l-2 19H15z" fill="#ffd814"/><path d="M18 21v-5a6 6 0 0 1 12 0v5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="m19 29 4 4 7-8" fill="none" stroke="#10243f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function shopUI(){if(!S.logo||S.logo==='🛍️')$('logo').innerHTML=LOGO;const on=!!me&&!adm;document.body.classList.toggle('shop',on);$('av')?.remove();if(!on)return;
+function shopUI(){if(!S.logo||S.logo==='🛍️')$('logo').innerHTML=LOGO;document.body.classList.toggle('shop',!adm);$('av')?.remove();if(!me||adm)return;
  const b=document.createElement('button');b.id='av';b.className='av';b.dataset.a='tab';b.dataset.id='me';b.setAttribute('aria-label','پرۆفایل');b.textContent=[...(me.name||'?')][0];document.querySelector('header').append(b)}
 function render(){
   if(!ready)return;
@@ -604,13 +611,22 @@ function render(){
  if(/^#[0-9a-f]{6}$/i.test(S.color))document.documentElement.style.setProperty('--bl',S.color);
  $('demo').innerHTML=FIREBASE?'':'<div class="demo">⚠️ تاقیکردنەوە: داتا تەنها لەم مۆبایلە دەمێنێتەوە و داواکاری کڕیار ناگاتە لات تا Firebase نەبەستیت.</div>';
  $('m').innerHTML=(msg?`<div class="row msg" role="status">${esc(msg)}</div>`:'')+(adm?adminView():customerView());
- const t=adm?[['orders','📋','داواکاری'],['dash','📊','داشبۆرد'],['products','🏷️','کاڵاکان'],['settings','⚙️','ڕێکخستن'],['staff','👥','ستاف'],['log','🕘','مێژوو'],['drive','🚚','گەیاندن'],['inbox','✉️','نامە'],['out','🚪','دەرچوون']].filter(x=>x[0]==='out'||tabsFor().includes(x[0])):me?[['home','🏠','سەرەکی'],['cart','🛒','سەبەتە'],['orders','📦','داواکاری'],['me','👤','پرۆفایل']]:[];
+ const t=adm?[['orders','📋','داواکاری'],['dash','📊','داشبۆرد'],['products','🏷️','کاڵاکان'],['settings','⚙️','ڕێکخستن'],['staff','👥','ستاف'],['log','🕘','مێژوو'],['drive','🚚','گەیاندن'],['inbox','✉️','نامە'],['out','🚪','دەرچوون']].filter(x=>x[0]==='out'||tabsFor().includes(x[0])):[['home','🏠','سەرەکی'],['orders','📦','داواکاری'],['me','👤','پرۆفایل']];
  $('n').hidden=!t.length;$('n').style.display=t.length?'flex':'none';
  $('n').innerHTML=t.map(x=>`<button class="${x[0]===(adm?atab:tab)?'on':''}" data-a="${adm?(x[0]==='out'?'logout':'atab'):'tab'}" data-id="${x[0]}"><span>${x[1]}</span>${x[2]}${adm&&x[0]==='dash'&&lowList().length?` <i class="badge">${lowList().length}</i>`:''}</button>`).join('');
- $('lang').value=lang;intro();translate();applyFx();sellUI();shopUI();langUI();bellUI();greet();
+ $('lang').value=lang;intro();translate();applyFx();sellUI();shopUI();langUI();bellUI();greet();cartFab();
 }
 
 
+/* ====== بازنەی سەبەتە لە خوارەوەی چەپ ====== */
+const fab=document.body.appendChild(document.createElement('button'));
+fab.id='fab';fab.dataset.a='tab';fab.dataset.id='cart';fab.setAttribute('aria-label','سەبەتە');
+fab.style.cssText='position:fixed;left:14px;bottom:calc(88px + env(safe-area-inset-bottom,0px));width:56px;height:56px;padding:0;border-radius:50%;background:#ffd814;color:#0f1111;border:1px solid #fcd200;box-shadow:0 6px 18px #0004;font-size:24px;z-index:20;display:none';
+function cartFab(){
+  const n=adm?0:items().reduce((t,x)=>t+x.q,0);
+  fab.style.display=n&&(tab!=='cart'||view)?'block':'none';
+  fab.innerHTML=`🛒<span class="badge" style="position:absolute;top:-4px;right:-4px;min-width:20px;line-height:20px">${n}</span>`;
+}
 /* ====== تۆمارکردن: Google، Apple، WhatsApp ====== */
 /* واتساپ پێویستی بە سێرڤەرە: POST /send {phone} و POST /verify {phone,code} → {token} (Firebase custom token) */
 const WA_OTP_URL='';
@@ -624,6 +640,7 @@ async function signIn(kind){
    const code=prompt('ئەو کۆدەی لە واتساپ بۆت هات:');if(!code)return;
    await db_.token((await waPost('/verify',{phone,code:latin(code)})).token)}
   else await db_.social(kind==='sapple'?'apple':'google');
+  if(tab==='cart')keep('gocart',1);
   location.reload()
  }catch(e){msg='سەرکەوتوو نەبوو ('+(e.code||'هەڵە')+')'}}
 /* ====== هەڵبژاردنی زمان لە یەکەم کردنەوە ====== */
@@ -649,7 +666,7 @@ const sellUI=()=>{
  const g=tab==='home'&&$('m').querySelector('.grid');
  if(g&&me.city&&!$('foryou')){const h=document.createElement('h2');h.id='foryou';h.textContent='بۆ تۆ لە '+(me.city||'');g.before(h)}
 };
-sellBtn.onclick=()=>{sellDlg.innerHTML='<h2>کاڵاکەت بفرۆشە</h2><input id="xn" placeholder="ناوی کاڵا" maxlength="60"><input id="xp" inputmode="numeric" placeholder="نرخ (دینار)"><textarea id="xd" placeholder="باسی کاڵاکە" maxlength="400"></textarea><label for="xf">وێنەی کاڵا</label><input id="xf" type="file" accept="image/*"><label style="display:flex;gap:8px"><input id="xt" type="checkbox" style="width:22px">ڕازیم: کاڵاکە هی خۆمە، زانیارییەکان ڕاستن، و بەڕێوەبەر دەتوانێت لای ببات</label><p id="xe" class="red" role="alert"></p><button class="pri wide" value="send">بڵاوکردنەوە</button><button class="wide" value="x">داخستن</button>'+myList();sellDlg.showModal()};
+sellBtn.onclick=()=>{sellDlg.innerHTML='<h2>کاڵاکەت بفرۆشە</h2><input id="xn" placeholder="ناوی کاڵا" maxlength="60"><input id="xp" inputmode="numeric" placeholder="نرخ (دینار)"><textarea id="xd" placeholder="باسی کاڵاکە" maxlength="400"></textarea><label for="xf">وێنەی کاڵا</label><input id="xf" type="file" accept="image/*"><label style="display:flex;gap:8px"><input id="xt" type="checkbox" style="width:22px">ڕازیم: کاڵاکە هی خۆمە، زانیارییەکان ڕاستن، و دەکرێت لە ئەپەکە لاببرێت</label><p id="xe" class="red" role="alert"></p><button class="pri wide" value="send">بڵاوکردنەوە</button><button class="wide" value="x">داخستن</button>'+myList();sellDlg.showModal()};
 sellDlg.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.value==='x')return sellDlg.close();
  const q=k=>sellDlg.querySelector(k),n=q('#xn').value.trim(),price=num(latin(q('#xp').value)),info=q('#xd').value.trim(),f=q('#xf').files[0];
  if(!n||!(price>0)||!f){q('#xe').textContent='ناو، نرخ و وێنە پێویستن.';return}
@@ -947,7 +964,7 @@ $('scanf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
  if($('pbar')){$('pbar').value=draft.pbar=code;return}
  const x=P.find(p=>p.bar===code&&!p.hidden);if(adm||!x){alert(x?x.n:'کاڵا نەدۆزرایەوە: '+code);return}tab='home';view=x.id;opt={};render()}catch{alert('بارکۆد نەخوێندرایەوە، وێنەیەکی ڕوونتر بگرە.')}};
 document.addEventListener('change',async e=>{if(e.target.id!=='rst'||role()!=='owner')return;const f=e.target.files[0];if(!f||!confirm('باکئەپ بگەڕێنرێتەوە؟'))return;try{const j=JSON.parse(await f.text());if(!j.settings||!Array.isArray(j.products))throw 0;await db_.saveSettings(j.settings);for(const p of [...j.products].reverse())await db_.saveProduct(p);for(const id in j.costs||{})await db_.setCost(id,j.costs[id]);alert('گەڕێنرایەوە ✅')}catch{alert('فایلەکە دروست نییە.')}refresh()});
-try{db_=FIREBASE?await fireStore():demoStore();await db_.start();ready=true;if(location.hash.startsWith('#p='))view=decodeURIComponent(location.hash.slice(3));render()}
+try{db_=FIREBASE?await fireStore():demoStore();await db_.start();ready=true;if(me&&load('gocart',0)){tab='cart';keep('gocart',0)}if(location.hash.startsWith('#p='))view=decodeURIComponent(location.hash.slice(3));render()}
 catch(e){$('m').innerHTML='<p>پەیوەندی نەکرا. ئینتەرنێت و ڕێکخستنی Firebase بپشکنە.</p><p dir="ltr">'+esc(e?.code||e?.message||'')+'</p>'}
 </script>
 </body>
