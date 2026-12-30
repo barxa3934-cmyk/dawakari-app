@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ckb" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2f6fe4"><title>داواکاری — کۆگا</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,sans-serif;max-width:560px;margin:auto;padding:12px}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:4px 0;border-radius:10px;border:1px solid #8886}
+button{background:#2f6fe4;color:#fff;border:0}
+.c{border:1px solid #8886;border-radius:12px;padding:12px;margin:10px 0}
+a{display:inline-block;padding:6px 0;margin-inline-end:16px}
+</style></head><body><div id="login" hidden><h2>کۆگا — چوونەژوورەوە</h2><input id="u" placeholder="ناوی بەکارهێنەر"><input id="p" type="password" placeholder="وشەی نهێنی"><button id="in">چوونەژوورەوە</button></div>
+<div id="app" hidden><h2>کۆگا</h2>
+<label>📷 سکانی بارکۆد<input id="scan" type="file" accept="image/*" capture="environment"></label>
+<input id="q" placeholder="گەڕان بە ناو یان بارکۆد">
+<button data-f="all">هەموو</button><button data-f="low">⚠️ کەم ماوە</button><button data-f="exp">⏳ نزیکە بەسەر بچێت</button>
+<div id="v"></div><button id="out">چوونەدەرەوە</button></div><div id="box" hidden></div>
+<script type="module">
+const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+const [{initializeApp},A,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
+const app=initializeApp({apiKey:"AIzaSyAFfF6oqdtUfjnB-2rAJaJ0Y_0UOCietGY",authDomain:"dawakari-8f37c.firebaseapp.com",projectId:"dawakari-8f37c",appId:"1:750605030592:web:6653e210b33e4bd2ac0925"},'stock');
+const auth=A.getAuth(app),db=F.getFirestore(app),v=document.getElementById('v');
+const ref=(c,id)=>F.doc(db,c,id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const money=x=>(Number(x)||0).toLocaleString('en')+' د.ع';
+const $=id=>document.getElementById(id);
+let P=[],filter='all',code='';
+const soon=()=>new Date(Date.now()+30*864e5).toLocaleDateString('en-CA');
+function draw(){
+ const q=$('q').value.trim().toLowerCase(),limit=soon();
+ const L=P.filter(p=>(!q||String(p.n).toLowerCase().includes(q)||p.bar===q)
+  &&(filter!=='low'||(p.stock!==''&&p.stock!=null&&p.stock<=5))&&(filter!=='exp'||(p.exp&&p.exp<=limit)));
+ $('v').innerHTML=(code?`<p>بارکۆدی نوێ: <b>${esc(code)}</b> — کاڵاکە بدۆزەرەوە و «بەستنەوە» دابگرە.</p>`:'')
+ +L.slice(0,40).map(p=>`<div class="c" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><div>${esc(p.bar)}</div>
+ <label>ژمارە لە کۆگا<input name="s" type="number" min="0" inputmode="numeric" value="${esc(p.stock)}"></label>
+ <label>بەرواری بەسەرچوون<input name="e" type="date" value="${esc(p.exp)}"></label>
+ <button data-save>پاشەکەوتکردن</button>${code?'<button data-link>بەستنەوەی بارکۆد</button>':''}</div>`).join('')
+ +(L.length>40?`<p>${L.length-40} کاڵای تر هەیە، بگەڕێ.</p>`:'');
+}
+$('q').oninput=draw;
+document.onclick=async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ try{
+  if(b.id==='in')await A.signInWithEmailAndPassword(auth,$('u').value.trim().toLowerCase()+'@dawakari.app',$('p').value);
+  else if(b.id==='out')await A.signOut(auth);
+  else if(b.dataset.f){filter=b.dataset.f;draw()}
+  else{
+   const c=b.closest('.c'),p=P.find(x=>x.id===c.dataset.id),s=c.querySelector('[name=s]').value;
+   const x='link' in b.dataset?{bar:code}:{stock:s===''?'':Math.max(0,Number(s)),exp:c.querySelector('[name=e]').value};
+   b.disabled=true;await F.updateDoc(ref('products',p.id),x);Object.assign(p,x);
+   if('link' in b.dataset){code='';draw()}else b.textContent='پاشەکەوت کرا ✅';
+   b.disabled=false;
+  }
+ }catch(err){console.error(err);b.disabled=false;alert(b.id==='in'?'ناو یان وشەی نهێنی هەڵەیە.':'سەرکەوتوو نەبوو. ئینتەرنێت و دەسەڵاتەکان بپشکنە.')}
+};
+$('scan').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  if(!window.Html5Qrcode)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js';s.onload=ok;s.onerror=no;document.head.append(s)});
+  const t=await new Html5Qrcode('box').scanFile(f,false);
+  filter='all';const found=P.some(p=>p.bar===t);code=found?'':t;$('q').value=found?t:'';draw();
+ }catch{alert('بارکۆد نەخوێندرایەوە، وێنەیەکی ڕوونتر بگرە.')}
+};
+A.onAuthStateChanged(auth,async u=>{
+ $('login').hidden=!!u;$('app').hidden=!u;P=[];$('v').textContent='';
+ if(!u)return;
+ try{P=(await F.getDocs(F.collection(db,'products'))).docs.map(d=>({...d.data(),id:d.id}));draw()}
+ catch{$('v').textContent='کاڵاکان نەهاتن.'}
+});
+</script></body></html>
