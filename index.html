@@ -347,7 +347,7 @@ async function fireStore(){
  const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
  const [{initializeApp},A,F]=await Promise.all([import(V+'app.js'),import(V+'auth.js'),import(V+'firestore.js')]);
  dkStep='3-init';
- const app=initializeApp(FIREBASE),auth=A.getAuth(app);db=F.getFirestore(app);
+ const app=initializeApp(FIREBASE),auth=A.initializeAuth(app,{persistence:[A.browserLocalPersistence,A.inMemoryPersistence]});db=F.getFirestore(app);
  let authErr=null,offAcc,offOrders=null,offProducts,offSettings,offCosts,offBlocked;
  const fail=()=>{msg='هەڵە لە پەیوەندی یان ڕێساکانی Firebase.';refresh()};
  async function onUser(u){
@@ -391,7 +391,7 @@ async function fireStore(){
   async delReview(id){await F.deleteDoc(F.doc(db,'reviews',id))},
   social(kind){const P=kind==='apple'?A.OAuthProvider:A.GoogleAuthProvider,pr=kind==='apple'?new A.OAuthProvider('apple.com'):new A.GoogleAuthProvider(),cur=auth.currentUser;
     if(kind==='apple'){pr.addScope('email');pr.addScope('name')}
-    return (cur?.isAnonymous?A.linkWithPopup(cur,pr):A.signInWithPopup(auth,pr)).catch(e=>{
+    return (cur?.isAnonymous?A.linkWithPopup(cur,pr,A.browserPopupRedirectResolver):A.signInWithPopup(auth,pr,A.browserPopupRedirectResolver)).catch(e=>{
      const c=e.code==='auth/credential-already-in-use'&&P.credentialFromError(e);
      if(c)return A.signInWithCredential(auth,c);throw e})},
    token(t){return A.signInWithCustomToken(auth,t)},
