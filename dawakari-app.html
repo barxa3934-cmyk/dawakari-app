@@ -87,6 +87,18 @@ nav{left:0!important;right:0!important;bottom:0!important;max-width:none!importa
 nav button{flex:1 1 0!important;border-radius:0!important;border-top:4px solid transparent!important;background:transparent!important;color:var(--mu)}
 nav button.on{border-top-color:#007185!important;color:#007185!important}nav button span{filter:grayscale(1)}
 </style>
+<style>
+/* تێکەڵە: کارتی گەورە و مۆدی ڕەش + کاشی ڕەنگاوڕەنگ و دوگمەی زەرد */
+:root[data-theme=dark]{--bg:#000;--card:#1c1c1e;--ln:#2c2c2e}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--bg:#000;--card:#1c1c1e;--ln:#2c2c2e}}
+.slide{position:relative;height:390px;border-radius:22px;padding:0;color:#fff}
+.slide>img{width:100%;height:100%;border-radius:0}
+.slide .cap{position:absolute;inset:auto 0 0;padding:60px 16px 14px;background:linear-gradient(transparent,#000d 45%);display:flex;align-items:flex-end;gap:12px}
+.slide .cap small{color:#ffffffc0}.slide h3{margin:2px 0}
+.tile div{border-radius:18px}
+nav{background:color-mix(in srgb,var(--card) 85%,transparent)!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+nav button.on{border-top-color:#2f6fe4!important;color:#2f6fe4!important}nav button:not(.on):not(.plus) span{opacity:.6}nav button.on span{filter:none}
+</style>
 </head>
 <body>
 <header><div class="logo" id="logo">🛍️</div><div><h1 id="title">داواکاری</h1><small id="tag"></small></div><button id="scan" aria-label="سکانی بارکۆد" style="margin-inline-start:auto">📷</button><input id="scanf" type="file" accept="image/*" capture="environment" hidden><select id="lang" aria-label="Language"><option value="ckb">سۆرانی</option><option value="bad">بادینی</option><option value="ar">العربية</option><option value="en">English</option></select></header>
@@ -459,7 +471,7 @@ const buyBtn=x=>out(x)?btn('view','بینین',x.id,'pill'):csv(x.sizes).length|
 const pic=x=>safeImg(x.img)?`<img src="${x.img}" alt="">`:'';
 const BG=['#fbd0dc','#cfe4fb','#fde7a8','#d6f0d2','#f7c9a3','#e3d7f8'];
 const rows=L=>L.map(x=>`<div class="lr"><div class="th" data-a="view" data-id="${esc(x.id)}">${pic(x)||'📦'}</div><div class="tx" data-a="view" data-id="${esc(x.id)}"><b>${esc(x.n)}</b>${rating(x.id)}<small>${money(price(x))}</small></div>${buyBtn(x)}</div>`).join('');
-const slides=L=>L.length?`<div class="slides">${L.map((x,i)=>`<div class="slide" style="background:${BG[i%6]}" data-a="view" data-id="${esc(x.id)}"><div class="tx"><small>${x.sold>0?'پڕفرۆشترین':'تازە گەیشتووە'}</small><h3>${esc(x.n)}</h3><b>${money(price(x))}</b></div>${pic(x)}</div>`).join('')}</div>`:'';
+const slides=L=>L.length?`<div class="slides">${L.map((x,i)=>`<div class="slide" style="background:linear-gradient(160deg,${BG[i%6]},#333)" data-a="view" data-id="${esc(x.id)}">${pic(x)}<div class="cap"><div class="tx"><small>${x.sold>0?'پڕفرۆشترین':'تازە گەیشتووە'}</small><h3>${esc(x.n)}</h3><b>${money(price(x))}</b></div>${buyBtn(x)}</div></div>`).join('')}</div>`:'';
 const tiles=()=>{const L=S.cats.map(c=>[c,visible().filter(x=>x.c===c)]).filter(y=>y[1].length);return L.length?'<div class="sec"><h2>بەشەکان</h2><div class="tiles">'+L.map(([c,P],i)=>`<div class="tile" data-a="cat" data-id="${esc(c)}"><div style="background:${BG[(i+1)%6]}">${pic(P.find(pic)||P[0])||'🛍️'}</div><span>${esc(c)}</span></div>`).join('')+'</div></div>':''};
 function shelves(){if(q||min||max||sub||stockOnly||cat!=='هەموو')return'';
  const top=visible().filter(x=>x.sold>0).sort(best),fresh=visible().sort(newest);
@@ -876,7 +888,7 @@ function exportExcel(){
  const products=[['ناو','جۆر','نرخ','تێچوو','کۆگا','فرۆشراو','شاراوە'],...P.map(x=>[x.n,x.c,x.p,costs[x.id]??'',hasStock(x)?x.stock:'بێ سنوور',x.sold||0,x.hidden?'بەڵێ':'نەخێر'])];
  const parts=xlsx([['داواکارییەکان',orders],['ڕۆژانە',report('ڕۆژ',periods(10,31))],['مانگانە',report('مانگ',periods(7,12))],['کاڵاکان',products]]);
  save('dawakari-'+now()+'.xlsx',new Blob(parts),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
-document.documentElement.dataset.theme=load('theme','')||'light';
+if(load('theme',''))document.documentElement.dataset.theme=load('theme','');
 if(load('big',false))document.documentElement.setAttribute('data-big','');
 /* دەرچوونی خۆکاری بەڕێوەبەر دوای ١٥ خولەک بێ کارکردن */
 let idle=Date.now();['click','input','scroll'].forEach(n=>addEventListener(n,()=>idle=Date.now(),true));
