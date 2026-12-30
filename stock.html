@@ -23,6 +23,16 @@ const auth=A.getAuth(app),db=F.getFirestore(app),v=document.getElementById('v');
 const ref=(c,id)=>F.doc(db,c,id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const money=x=>(Number(x)||0).toLocaleString('en')+' د.ع';
+let unS;
+const gate=(roles,cb)=>A.onAuthStateChanged(auth,u=>{
+ unS?.();unS=null;
+ if(!u)return cb(null);
+ const [name,domain]=String(u.email).split('@');
+ if(domain!=='dawakari.app')return A.signOut(auth);
+ if(name==='admin')return cb(u,{name:'admin'});
+ let on=false;const out=()=>{alert('ئەم هەژمارە ڕێگەی پێنەدراوە.');A.signOut(auth)};
+ unS=F.onSnapshot(ref('staff',name),s=>{const d=s.data();if(!roles.includes(d?.role))return out();if(!on){on=true;cb(u,d)}},out);
+});
 const $=id=>document.getElementById(id);
 let P=[],filter='all',code='';
 const soon=()=>new Date(Date.now()+30*864e5).toLocaleDateString('en-CA');
@@ -61,7 +71,7 @@ $('scan').onchange=async e=>{
   filter='all';const found=P.some(p=>p.bar===t);code=found?'':t;$('q').value=found?t:'';draw();
  }catch{alert('بارکۆد نەخوێندرایەوە، وێنەیەکی ڕوونتر بگرە.')}
 };
-A.onAuthStateChanged(auth,async u=>{
+gate(['stock','manager'],async (u,d)=>{
  $('login').hidden=!!u;$('app').hidden=!u;P=[];$('v').textContent='';
  if(!u)return;
  try{P=(await F.getDocs(F.collection(db,'products'))).docs.map(d=>({...d.data(),id:d.id}));draw()}

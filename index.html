@@ -182,7 +182,7 @@ const DEFAULTS={
 const STATUS=['📥 داواکارییەکەت گەیشت','📦 داواکارییەکەت حازر بوو','🚚 داواکارییەکەت لە ڕێگادایە','✅ داواکارییەکەت گەیشتە دەستت'];
 
 let ST=[],LG=[],who='',bf='';
-const ROLES={manager:'بەڕێوەبەری لق',orders:'کارمەندی داواکاری',driver:'شۆفێر',none:'ناچالاک'};
+const ROLES={manager:'بەڕێوەبەری لق',orders:'کارمەندی داواکاری',driver:'شۆفێر',none:'ناچالاک',cashier:'کاشێر',stock:'کۆگا',seller:'فرۆشیار'};
 const role=()=>who?ST.find(x=>x.id===who)?.role||'none':'owner';
 const myself=()=>ST.find(x=>x.id===who)||{};
 const tabsFor=()=>({owner:['orders','inbox','dash','products','settings','staff','log'],manager:['orders','inbox','dash','products'],orders:['orders','inbox'],driver:['drive']}[role()]||[]);
@@ -792,7 +792,8 @@ async function act(a,id){
   if(a==='bf'){bf=id;return}
   if(a==='go'||a==='done'){const o=O.find(o=>o.id===id);if(o?.driver===who)await setSt(o,a==='go'?2:3);return}
   if(a==='gps'){try{const g=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:10000}));const dloc=`https://maps.google.com/?q=${g.coords.latitude},${g.coords.longitude}`;for(const o of O.filter(o=>o.driver===who&&o.status>=0&&o.status<3))await db_.patchOrder(o.id,{dloc});msg='شوێنت نێردرا ✅'}catch{msg='شوێن نەدۆزرایەوە.'}return}
-  if(a==='addst'){const u=v('eu').toLowerCase(),p=v('ew');if(!v('en')||!/^[a-z0-9._]{3,}$/.test(u)||p.length<8||ST.some(x=>x.id===u)){msg='ناو، ناوی بەکارهێنەری نوێ و وشەی نهێنی (٨ پیت) بنووسە.';return}
+  if(a==='addst'){msg='هەژمار تەنها لە admin.html دروست دەکرێت.';return}
+  if(a==='addst-old'){const u=v('eu').toLowerCase(),p=v('ew');if(!v('en')||!/^[a-z0-9._]{3,}$/.test(u)||p.length<8||ST.some(x=>x.id===u)){msg='ناو، ناوی بەکارهێنەری نوێ و وشەی نهێنی (٨ پیت) بنووسە.';return}
    await db_.saveStaff({id:u,h:hash(u+'\n'+p),name:v('en'),phone:latin(v('ephone')),role:Object.keys(ROLES).find(k=>ROLES[k]===v('er')),branch:v('eb')==='هەموو'?'':v('eb'),pay:num(v('epay'))});await log('کارمەند زیادکرا: '+v('en'));draft={};return}
   if(a==='offst'){const x=ST.find(x=>x.id===id);await db_.saveStaff({...x,role:'none'});await log('کارمەند ناچالاککرا: '+x.name);return}
   if(a==='settle'){if(!confirm('حساب تەسفیە بکرێت؟'))return;for(const o of owed(id))await db_.patchOrder(o.id,{settled:true,paid:true});await log('حسابی شۆفێر تەسفیەکرا: '+id);return}

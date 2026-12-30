@@ -18,6 +18,16 @@ const auth=A.getAuth(app),db=F.getFirestore(app),v=document.getElementById('v');
 const ref=(c,id)=>F.doc(db,c,id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const money=x=>(Number(x)||0).toLocaleString('en')+' د.ع';
+let unS;
+const gate=(roles,cb)=>A.onAuthStateChanged(auth,u=>{
+ unS?.();unS=null;
+ if(!u)return cb(null);
+ const [name,domain]=String(u.email).split('@');
+ if(domain!=='dawakari.app')return A.signOut(auth);
+ if(name==='admin')return cb(u,{name:'admin'});
+ let on=false;const out=()=>{alert('ئەم هەژمارە ڕێگەی پێنەدراوە.');A.signOut(auth)};
+ unS=F.onSnapshot(ref('staff',name),s=>{const d=s.data();if(!roles.includes(d?.role))return out();if(!on){on=true;cb(u,d)}},out);
+});
 let me='',orders=[],off;
 
 function draw(msg=''){
@@ -72,7 +82,7 @@ v.onclick=async e=>{
  b.disabled=false;
 };
 
-A.onAuthStateChanged(auth,u=>{
+gate(['driver'],(u,d)=>{
  off?.();orders=[];
  if(!u){v.innerHTML='<h2>چوونەژوورەوەی شۆفێر</h2><input id="u" placeholder="ناوی بەکارهێنەر"><input id="p" type="password" placeholder="وشەی نهێنی"><button data-a="in">چوونەژوورەوە</button>';return}
  me=u.email.split('@')[0];

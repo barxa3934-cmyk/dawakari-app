@@ -27,8 +27,8 @@ nav button.on,.f button.on{background:#2f6fe4;color:#fff}.f{display:flex;gap:6px
 <section id="t-orders"><div class="f"><button data-f="open" class="on">چالاک</button><button data-f="done">گەیەندرا</button><button data-f="all">هەموو</button></div><div id="v">چاوەڕێ بکە…</div></section>
 <section id="t-prods" hidden><div id="w"></div></section>
 <section id="t-acc" hidden><div class="c"><b>هەژماری نوێ</b><input id="an" placeholder="ناو"><input id="au" placeholder="ناوی بەکارهێنەر (ئینگلیزی)"><input id="ap" type="password" placeholder="وشەی نهێنی (لانیکەم ٨)"><select id="ar"></select><button id="make">دروستکردنی هەژمار</button></div><div id="list"></div></section>
-<section id="t-more" hidden><div class="r"><a class="ln" href="stock.html">📦 کۆگا</a><a class="ln" href="pos.html">🧾 کاشێر</a></div><div class="r"><a class="ln" href="index.html">⚙️ کاڵا و ڕێکخستن</a></div></section>
-<nav><button data-tab="orders" class="on">🛒 داواکاری</button><button data-tab="prods">🏷️ کاڵا</button><button data-tab="acc" id="acc">👥 هەژمار</button><button data-tab="more">☰ زیاتر</button></nav></div>
+<section id="t-more" hidden><div class="r"><a class="ln" href="stock.html">📦 کۆگا</a><a class="ln" href="pos.html">🧾 کاشێر</a></div><div class="r"><a class="ln" href="manage.html">⚙️ کاڵا و ڕێکخستن</a></div></section>
+<nav><button data-tab="orders" class="on">🛒 داواکاری</button><button data-tab="prods" id="prd">🏷️ کاڵا</button><button data-tab="acc" id="acc">👥 هەژمار</button><button data-tab="more">☰ زیاتر</button></nav></div>
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const [{initializeApp},A,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
@@ -141,14 +141,34 @@ document.onchange=async e=>{
  if(t.tagName!=='SELECT'||!t.closest('.c[data-id]'))return;
  try{await F.updateDoc(ref('orders',e.target.closest('.c').dataset.id),{driver:e.target.value,upd:Date.now()})}catch{fail();draw()}
 };
+/* دوایین ١٠٠ + هەموو داواکارییە چالاکەکان + گەیەندراوەکانی ئەمڕۆ */
+let G={},snd;
+addEventListener('click',()=>{snd||=new AudioContext();snd.resume()});
+function alarm(){
+ navigator.vibrate?.(300);
+ if(!snd)return;
+ const o=snd.createOscillator();o.frequency.value=880;o.connect(snd.destination);o.start();o.stop(snd.currentTime+.4);
+}
+function live(key,q,no){
+ let first=true;
+ return F.onSnapshot(q,s=>{
+  G[key]=s.docs.map(d=>({...d.data(),id:d.id}));
+  if(key==='open'){if(!first&&s.docChanges().some(c=>c.type==='added'&&c.doc.data().status===0))alarm();first=false}
+  O=[...new Map(Object.values(G).flat().map(o=>[o.id,o])).values()].sort((a,b)=>b.ts-a.ts);
+  draw();
+ },no);
+}
 gate(['manager','orders'],(u,d)=>{
- offs.forEach(f=>f());offs=[];O=[];D=[];
+ offs.forEach(f=>f());offs=[];O=[];D=[];G={};
  $('login').hidden=!!u;$('app').hidden=!u;$('acc').hidden=u?.email!=='admin@dawakari.app';$('v').textContent='چاوەڕێ بکە…';
+ $('prd').hidden=!(u?.email==='admin@dawakari.app'||d?.role==='manager');
  if(!u)return;
  const no=()=>$('v').textContent='ڕێگەت پێنەدراوە.';
  offs=[F.onSnapshot(F.collection(db,'products'),s=>{Q=s.docs.map(d=>({...d.data(),id:d.id}));W=Q.filter(p=>p.hidden&&p.c==='فرۆشیاران');draw()},no),
   F.onSnapshot(ref('settings','app'),s=>{S=s.data()||{};draw()},no),
-  F.onSnapshot(F.query(F.collection(db,'orders'),F.orderBy('ts','desc'),F.limit(100)),s=>{O=s.docs.map(d=>({...d.data(),id:d.id}));draw()},no),
+  live('new',F.query(F.collection(db,'orders'),F.orderBy('ts','desc'),F.limit(100)),no),
+  live('open',F.query(F.collection(db,'orders'),F.where('status','in',[0,1,2])),no),
+  live('today',F.query(F.collection(db,'orders'),F.where('doneAt','>=',new Date().setHours(0,0,0,0))),no),
   F.onSnapshot(F.collection(db,'staff'),s=>{ST=s.docs.map(d=>({...d.data(),id:d.id}));D=ST.filter(x=>x.role==='driver');people();draw()},no)];
 });
 </script></body></html>
