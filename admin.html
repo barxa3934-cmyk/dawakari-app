@@ -3,14 +3,32 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#2f6fe4"><title>داواکاری — بەڕێوەبەر</title>
 <style>
-:root{color-scheme:light dark}
-body{font-family:system-ui,sans-serif;max-width:560px;margin:auto;padding:12px}
-input,button,select{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:4px 0;border-radius:10px;border:1px solid #8886}
-button{background:#2f6fe4;color:#fff;border:0}
-.c{border:1px solid #8886;border-radius:12px;padding:12px;margin:10px 0}
-a{display:inline-block;padding:6px 0;margin-inline-end:16px}
+:root{color-scheme:light dark;--bg:#f3f5f9;--card:#fff;--tx:#17202e;--mu:#667085;--line:#e3e7ee}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1016;--card:#181d27;--tx:#eef1f6;--mu:#98a2b3;--line:#2a3140}}
+body{font-family:system-ui,sans-serif;max-width:560px;margin:auto;padding:0 12px 90px;background:var(--bg);color:var(--tx)}
+input,button,select{font:inherit;width:100%;box-sizing:border-box;padding:10px;margin:4px 0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--tx)}
+button,.ln{background:#2f6fe4;color:#fff;border:0;border-radius:10px}
+.ok{background:#178a4a}.no{background:transparent;color:#e5484d;border:1px solid #e5484d}
+.c,.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.r{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.st{text-align:center;padding:8px;font-size:13px;color:var(--mu)}.st b{display:block;font-size:17px;color:var(--tx)}
+.mu{color:var(--mu);font-size:14px}.bd{font-size:12px;padding:3px 8px;border-radius:99px;background:#2f6fe422;white-space:nowrap}
+.ln{text-decoration:none;text-align:center;padding:10px;flex:1}
+.th{width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none}
+summary{cursor:pointer;padding:4px 0}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+nav button,.f button{background:transparent;color:var(--mu);margin:0;font-size:14px}
+nav button.on,.f button.on{background:#2f6fe4;color:#fff}.f{display:flex;gap:6px}
+[hidden]{display:none!important}
 </style></head><body><div id="login" hidden><h2>بەڕێوەبەر — چوونەژوورەوە</h2><input id="u" placeholder="ناوی بەکارهێنەر"><input id="p" type="password" placeholder="وشەی نهێنی"><button id="in">چوونەژوورەوە</button></div>
-<div id="app" hidden><div id="v">چاوەڕێ بکە…</div><button id="out">چوونەدەرەوە</button></div>
+<div id="app" hidden>
+<div class="r"><h2>بەڕێوەبەر</h2><button id="out" class="no" style="width:auto">دەرچوون</button></div>
+<div id="stats" class="g"></div>
+<section id="t-orders"><div class="f"><button data-f="open" class="on">چالاک</button><button data-f="done">گەیەندرا</button><button data-f="all">هەموو</button></div><div id="v">چاوەڕێ بکە…</div></section>
+<section id="t-prods" hidden><div id="w"></div></section>
+<section id="t-acc" hidden><div class="c"><b>هەژماری نوێ</b><input id="an" placeholder="ناو"><input id="au" placeholder="ناوی بەکارهێنەر (ئینگلیزی)"><input id="ap" type="password" placeholder="وشەی نهێنی (لانیکەم ٨)"><select id="ar"></select><button id="make">دروستکردنی هەژمار</button></div><div id="list"></div></section>
+<section id="t-more" hidden><div class="r"><a class="ln" href="stock.html">📦 کۆگا</a><a class="ln" href="pos.html">🧾 کاشێر</a></div><div class="r"><a class="ln" href="index.html">⚙️ کاڵا و ڕێکخستن</a></div></section>
+<nav><button data-tab="orders" class="on">🛒 داواکاری</button><button data-tab="prods">🏷️ کاڵا</button><button data-tab="acc" id="acc">👥 هەژمار</button><button data-tab="more">☰ زیاتر</button></nav></div>
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const [{initializeApp},A,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
@@ -19,6 +37,16 @@ const auth=A.getAuth(app),db=F.getFirestore(app),v=document.getElementById('v');
 const ref=(c,id)=>F.doc(db,c,id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const money=x=>(Number(x)||0).toLocaleString('en')+' د.ع';
+let unS;
+const gate=(roles,cb)=>A.onAuthStateChanged(auth,u=>{
+ unS?.();unS=null;
+ if(!u)return cb(null);
+ const [name,domain]=String(u.email).split('@');
+ if(domain!=='dawakari.app')return A.signOut(auth);
+ if(name==='admin')return cb(u,{name:'admin'});
+ let on=false;const out=()=>{alert('ئەم هەژمارە ڕێگەی پێنەدراوە.');A.signOut(auth)};
+ unS=F.onSnapshot(ref('staff',name),s=>{const d=s.data();if(!roles.includes(d?.role))return out();if(!on){on=true;cb(u,d)}},out);
+});
 const $=id=>document.getElementById(id);
 let O=[],D=[],offs=[],Q=[],W=[],S={};
 const num=x=>Number(String(x??'').replace(/[,،\s]/g,''))||0;
@@ -43,13 +71,19 @@ function check(o){
 }
 const NAMES={0:'🆕 نوێ',1:'📦 ئامادەکردن',2:'🚚 لە ڕێگایە',3:'✅ گەیەندرا','-1':'❌ هەڵوەشێنرایەوە','-2':'⛔ ڕەتکرایەوە','-3':'↩️ گەڕێنرایەوە'};
 const day=t=>new Date(t).toLocaleDateString('en-CA');
+let view='open';
+const safe=i=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(i||'');
 function draw(){
  const done=O.filter(o=>o.status===3&&day(o.doneAt||o.ts)===day(Date.now()));
- $('v').innerHTML=(W.length?`<h2>کاڵای چاوەڕوان (${W.length})</h2>`+W.map(p=>`<div class="c"><b>${esc(p.n)}</b> — ${money(p.p)}<div>${esc(p.seller)} · ${esc(p.desc)}</div>${/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p.img||'')?`<img src="${p.img}" alt="" style="max-width:100%">`:''}<button data-ok="${esc(p.id)}">✅ پەسەندکردن</button><button data-no="${esc(p.id)}">سڕینەوە</button></div>`).join(''):'')+`<h2>ئەمڕۆ: ${done.length} فرۆش · ${money(done.reduce((s,o)=>s+(Number(o.total)||0),0))}</h2><p>دوایین ١٠٠ داواکاری · نوێ: ${O.filter(o=>o.status===0).length}</p>`
- +O.map(o=>{const open=o.status>=0&&o.status<3;return `<div class="c" data-id="${esc(o.id)}"><b>#${esc(o.no)} · ${esc(o.name)}</b> — ${NAMES[o.status]??''}
- <div>${esc(o.city)} ${esc(o.area)} ${esc(o.place)}</div><div>${(o.items||[]).map(i=>esc(i.n)+' × '+esc(i.q)).join('، ')}</div><div>${money(o.total)} · ${esc(o.pay)}</div>${open?check(o).map(w=>`<div>⚠️ ${esc(w)}</div>`).join(''):''}
- ${o.phone?`<a href="tel:${esc(o.phone)}">📞 ${esc(o.phone)}</a>`:''}
- ${open?`<select><option value="">— شۆفێر —</option>${D.map(x=>`<option value="${esc(x.id)}" ${x.id===o.driver?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${o.status===0?'<button data-s="1">✅ وەرگرتن</button>':''}<button data-s="-2">⛔ ڕەتکردنەوە</button>`:''}</div>`}).join('');
+ $('stats').innerHTML=[[money(done.reduce((s,o)=>s+(Number(o.total)||0),0)),'فرۆشی ئەمڕۆ'],[O.filter(o=>o.status===0).length,'داواکاری نوێ'],[W.length,'کاڵای چاوەڕوان']].map(([v,n])=>`<div class="st"><b>${v}</b>${n}</div>`).join('');
+ $('w').innerHTML=W.map(p=>`<div class="c"><div class="r" style="justify-content:flex-start">${safe(p.img)?`<img class="th" src="${p.img}" alt="">`:''}<div><b>${esc(p.n)}</b><div>${money(p.p)}</div><div class="mu">${esc(p.seller)} ${esc(p.desc)}</div></div></div><div class="r"><button class="ok" data-ok="${esc(p.id)}">پەسەندکردن</button><button class="no" data-no="${esc(p.id)}">سڕینەوە</button></div></div>`).join('')||'<p class="mu">هیچ کاڵایەک چاوەڕوان نییە.</p>';
+ const L=O.filter(o=>view==='all'||(view==='done'?o.status===3:o.status>=0&&o.status<3));
+ $('v').innerHTML=L.map(o=>{const open=o.status>=0&&o.status<3,I=o.items||[];return `<div class="c" data-id="${esc(o.id)}">
+ <div class="r"><b>${esc(o.name)} <span class="mu">#${esc(o.no)}</span></b><span class="bd">${NAMES[o.status]??''}</span></div>
+ <div class="mu">${esc(o.city)} ${esc(o.area)} ${esc(o.place)}</div>
+ <div class="r"><b>${money(o.total)}</b>${o.phone?`<a href="tel:${esc(o.phone)}">📞 ${esc(o.phone)}</a>`:''}</div>
+ <details><summary class="mu">${I.length} کاڵا · ${esc(o.pay)}</summary>${I.map(i=>`<div class="r"><span>${esc(i.n)}</span><span>× ${esc(i.q)}</span></div>`).join('')}</details>
+ ${open?check(o).map(w=>`<div>⚠️ ${esc(w)}</div>`).join('')+`<select><option value="">— شۆفێر —</option>${D.map(x=>`<option value="${esc(x.id)}" ${x.id===o.driver?'selected':''}>${esc(x.name)}</option>`).join('')}</select><div class="r">${o.status===0?'<button class="ok" data-s="1">وەرگرتن</button>':''}<button class="no" data-s="-2">ڕەتکردنەوە</button></div>`:''}</div>`}).join('')||'<p class="mu">هیچ داواکارییەک نییە.</p>';
 }
 async function setStatus(id,status,reason){
  await F.runTransaction(db,async t=>{
@@ -65,12 +99,31 @@ async function setStatus(id,status,reason){
   t.set(F.doc(F.collection(db,'logs')),{ts:Date.now(),who:auth.currentUser.email.split('@')[0],t:'#'+o.no+' ← '+NAMES[status]});
  });
 }
+const ROLES={driver:'شۆفێر',cashier:'کاشێر',stock:'کۆگا',seller:'فرۆشیار',orders:'کارمەندی داواکاری',manager:'بەڕێوەبەری لق',none:'ناچالاک'};
+const options=sel=>Object.entries(ROLES).map(([k,n])=>`<option value="${k}" ${k===sel?'selected':''}>${n}</option>`).join('');
+let ST=[],maker;
+$('ar').innerHTML=options('driver');
+const people=()=>$('list').innerHTML=ST.map(x=>`<div class="c"><b>${esc(x.name)}</b> (${esc(x.id)})<select data-role="${esc(x.id)}">${options(x.role)}</select></div>`).join('');
+async function makeAccount(){
+ const name=$('an').value.trim(),u=$('au').value.trim().toLowerCase(),p=$('ap').value,role=$('ar').value;
+ if(!name||!/^[a-z0-9._]{3,}$/.test(u)||u==='admin'||p.length<8||ST.some(x=>x.id===u))return alert('ناو، ناوی بەکارهێنەری نوێ و وشەی نهێنی (٨ پیت) بنووسە.');
+ maker||=A.initializeAuth(initializeApp(app.options,'maker'),{persistence:A.inMemoryPersistence});
+ const mail=u+'@dawakari.app';
+ try{await A.createUserWithEmailAndPassword(maker,mail,p)}
+ catch(e){if(e.code!=='auth/email-already-in-use')throw e;await A.signInWithEmailAndPassword(maker,mail,p)}
+ await A.signOut(maker);
+ await F.setDoc(ref('staff',u),{name,role,branch:'',phone:'',pay:0});
+ ['an','au','ap'].forEach(i=>$(i).value='');alert('هەژمارەکە دروست کرا ✅');
+}
 const fail=()=>alert('سەرکەوتوو نەبوو. ئینتەرنێت و دەسەڵاتەکان بپشکنە.');
 document.onclick=async e=>{
  const b=e.target.closest('button');if(!b)return;
  try{
   if(b.id==='in')await A.signInWithEmailAndPassword(auth,$('u').value.trim().toLowerCase()+'@dawakari.app',$('p').value).catch(()=>alert('ناو یان وشەی نهێنی هەڵەیە.'));
   else if(b.id==='out')await A.signOut(auth);
+  else if(b.dataset.tab){for(const x of document.querySelectorAll('nav button')){x.classList.toggle('on',x===b);$('t-'+x.dataset.tab).hidden=x!==b}scrollTo(0,0)}
+  else if(b.dataset.f){view=b.dataset.f;for(const x of b.parentNode.children)x.classList.toggle('on',x===b);draw()}
+  else if(b.id==='make'){b.disabled=true;await makeAccount();b.disabled=false}
   else if(b.dataset.ok)await F.updateDoc(ref('products',b.dataset.ok),{hidden:false});
   else if(b.dataset.no){if(confirm('بسڕدرێتەوە؟'))await F.deleteDoc(ref('products',b.dataset.no))}
   else if(b.dataset.s){
@@ -83,17 +136,19 @@ document.onclick=async e=>{
  }catch(err){console.error(err);b.disabled=false;fail()}
 };
 document.onchange=async e=>{
- if(e.target.tagName!=='SELECT')return;
+ const t=e.target;
+ if(t.dataset.role){await F.updateDoc(ref('staff',t.dataset.role),{role:t.value}).catch(fail);return}
+ if(t.tagName!=='SELECT'||!t.closest('.c[data-id]'))return;
  try{await F.updateDoc(ref('orders',e.target.closest('.c').dataset.id),{driver:e.target.value,upd:Date.now()})}catch{fail();draw()}
 };
-A.onAuthStateChanged(auth,u=>{
+gate(['manager','orders'],(u,d)=>{
  offs.forEach(f=>f());offs=[];O=[];D=[];
- $('login').hidden=!!u;$('app').hidden=!u;$('v').textContent='چاوەڕێ بکە…';
+ $('login').hidden=!!u;$('app').hidden=!u;$('acc').hidden=u?.email!=='admin@dawakari.app';$('v').textContent='چاوەڕێ بکە…';
  if(!u)return;
  const no=()=>$('v').textContent='ڕێگەت پێنەدراوە.';
  offs=[F.onSnapshot(F.collection(db,'products'),s=>{Q=s.docs.map(d=>({...d.data(),id:d.id}));W=Q.filter(p=>p.hidden&&p.c==='فرۆشیاران');draw()},no),
   F.onSnapshot(ref('settings','app'),s=>{S=s.data()||{};draw()},no),
   F.onSnapshot(F.query(F.collection(db,'orders'),F.orderBy('ts','desc'),F.limit(100)),s=>{O=s.docs.map(d=>({...d.data(),id:d.id}));draw()},no),
-  F.onSnapshot(F.collection(db,'staff'),s=>{D=s.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.role==='driver');draw()},no)];
+  F.onSnapshot(F.collection(db,'staff'),s=>{ST=s.docs.map(d=>({...d.data(),id:d.id}));D=ST.filter(x=>x.role==='driver');people();draw()},no)];
 });
 </script></body></html>
