@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ckb" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2f6fe4"><title>داواکاری — فرۆشیاران</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,sans-serif;max-width:560px;margin:auto;padding:12px}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:4px 0;border-radius:10px;border:1px solid #8886}
+button{background:#2f6fe4;color:#fff;border:0}
+.c{border:1px solid #8886;border-radius:12px;padding:12px;margin:10px 0}
+a{display:inline-block;padding:6px 0;margin-inline-end:16px}
+img{max-width:100%;max-height:160px}
+</style></head><body><div id="login" hidden><h2>فرۆشیاران</h2><button id="in">چوونەژوورەوە بە Google</button><button id="apple">چوونەژوورەوە بە Apple</button><input id="ph" type="tel" placeholder="07xxxxxxxxx"><button id="sms">ناردنی کۆد</button><input id="code" inputmode="numeric" placeholder="کۆدی SMS"><button id="ok">پشتڕاستکردنەوە</button><div id="rc"></div></div>
+<div id="app" hidden><h2>کاڵای نوێ</h2><input id="n" placeholder="ناوی کاڵا"><input id="pr" type="number" placeholder="نرخ (د.ع)"><input id="de" placeholder="وەسف"><input id="f" type="file" accept="image/*"><button id="add">بڵاوکردنەوە</button>
+<h2>کاڵاکانم</h2><div id="v"></div><button id="out">چوونەدەرەوە</button></div>
+<script type="module">
+const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+const [{initializeApp},A,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
+const app=initializeApp({apiKey:"AIzaSyAFfF6oqdtUfjnB-2rAJaJ0Y_0UOCietGY",authDomain:"dawakari-8f37c.firebaseapp.com",projectId:"dawakari-8f37c",appId:"1:750605030592:web:6653e210b33e4bd2ac0925"},'seller');
+const auth=A.getAuth(app),db=F.getFirestore(app),v=document.getElementById('v');
+const ref=(c,id)=>F.doc(db,c,id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const money=x=>(Number(x)||0).toLocaleString('en')+' د.ع';
+const $=id=>document.getElementById(id);
+let P=[],off,conf,rc;
+async function shrink(file){
+ const i=await createImageBitmap(file),k=Math.min(1,700/Math.max(i.width,i.height)),c=document.createElement('canvas');
+ c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',.7);
+}
+function draw(){
+ $('v').innerHTML=P.map(p=>`<div class="c" data-id="${esc(p.id)}">${/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p.img||'')?`<img src="${p.img}" alt="">`:''}<div><b>${esc(p.n)}</b> · فرۆشراو: ${Number(p.sold)||0}${p.hidden?' · ⏳ چاوەڕێی پەسەندکردن':''}</div>
+ <label>نرخ<input name="p" type="number" value="${esc(p.p)}"></label><label>ژمارە لە کۆگا<input name="s" type="number" min="0" value="${esc(p.stock)}"></label>
+ <button data-a="save">پاشەکەوتکردن</button><button data-a="del">سڕینەوە</button></div>`).join('')||'<p>هێشتا کاڵات نییە.</p>';
+}
+document.onclick=async e=>{
+ const b=e.target.closest('button');if(!b)return;b.disabled=true;
+ try{
+  if(b.id==='in')await A.signInWithPopup(auth,new A.GoogleAuthProvider());
+  else if(b.id==='apple')await A.signInWithPopup(auth,new A.OAuthProvider('apple.com'));
+  else if(b.id==='sms'){
+   rc||=new A.RecaptchaVerifier(auth,'rc',{size:'invisible'});
+   conf=await A.signInWithPhoneNumber(auth,'+964'+$('ph').value.replace(/\D/g,'').replace(/^(964)?0?/,''),rc);alert('کۆد نێردرا.');
+  }else if(b.id==='ok'){if(conf)await conf.confirm($('code').value.trim())}
+  else if(b.id==='out')await A.signOut(auth);
+  else if(b.id==='add'){
+   const n=$('n').value.trim(),p=Number($('pr').value),f=$('f').files[0],u=auth.currentUser;
+   if(!n||!(p>0)||!f)alert('ناو، نرخ و وێنە پێویستن.');
+   else{
+    await F.setDoc(ref('products','u'+Date.now()),{n,c:'فرۆشیاران',p,pcs:1,kg:0,img:await shrink(f),desc:$('de').value.trim(),seller:u.displayName||'فرۆشیار',ownerUid:u.uid,hidden:true});
+    alert('نێردرا. دوای پەسەندکردن بڵاودەبێتەوە.');
+    ['n','pr','de','f'].forEach(i=>$(i).value='');
+   }
+  }else if(b.dataset.a){
+   const c=b.closest('.c'),r=ref('products',c.dataset.id);
+   if(b.dataset.a==='del'){if(confirm('بسڕدرێتەوە؟'))await F.deleteDoc(r)}
+   else{const s=c.querySelector('[name=s]').value;const p=Number(c.querySelector('[name=p]').value),x={stock:s===''?'':Math.max(0,Number(s))};
+    if(p!==P.find(y=>y.id===c.dataset.id).p)Object.assign(x,{p,hidden:true});
+    await F.updateDoc(r,x)}
+  }
+ }catch(err){console.error(err);alert('سەرکەوتوو نەبوو.')}
+ b.disabled=false;
+};
+A.onAuthStateChanged(auth,u=>{
+ off?.();P=[];$('login').hidden=!!u;$('app').hidden=!u;
+ if(u)off=F.onSnapshot(F.query(F.collection(db,'products'),F.where('ownerUid','==',u.uid)),s=>{P=s.docs.map(d=>({...d.data(),id:d.id}));draw()},()=>$('v').textContent='کاڵاکان نەهاتن.');
+});
+</script></body></html>

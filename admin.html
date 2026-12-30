@@ -20,14 +20,34 @@ const ref=(c,id)=>F.doc(db,c,id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const money=x=>(Number(x)||0).toLocaleString('en')+' د.ع';
 const $=id=>document.getElementById(id);
-let O=[],D=[],offs=[];
+let O=[],D=[],offs=[],Q=[],W=[],S={};
+const num=x=>Number(String(x??'').replace(/[,،\s]/g,''))||0;
+const pairs=L=>(L||[]).map(l=>String(l).split('='));
+/* پشکنینی نرخی داواکاری لەگەڵ نرخی ئێستای کاڵا */
+function check(o){
+ const t={},warn=[];(o.items||[]).forEach(i=>t[i.id]=(t[i.id]||0)+i.q);
+ let sum=0,kg=0;
+ for(const i of o.items||[]){
+  const x=Q.find(p=>p.id===i.id);sum+=i.p*i.q;
+  if(!x){warn.push('کاڵا نەدۆزرایەوە: '+i.n);continue}
+  kg+=num(x.kg)*i.q;
+  const b=x.ends&&x.ends<day(o.ts)&&x.old>0?x.old:x.p,e=x.wq>0&&x.wp>0&&t[i.id]>=x.wq?Math.min(x.wp,b):b;
+  if(i.p<e||!(i.q>0))warn.push(i.n+': '+money(i.p)+' (دروستەکەی '+money(e)+')');
+ }
+ const area=pairs(S.areas).find(([k])=>k.trim()===o.city+'/'+o.area),city=pairs(S.cities).find(([k])=>k.trim()===o.city);
+ const fee=S.freeOver>0&&sum>=S.freeOver?0:num((area||city)?.[1])+(S.kgfee>0?Math.ceil(Math.max(0,kg-num(S.kgfree)))*num(S.kgfee):0);
+ if(o.city&&(o.fee||0)<fee)warn.push('کرێی گەیاندن کەمە');
+ if((o.tip||0)<0||o.total<sum-(o.disc||0)+(o.fee||0)+(o.tip||0))warn.push('کۆی گشتی هەڵەیە');
+ if(o.disc>0)warn.push('داشکاندن: '+money(o.disc)+' — دڵنیابە لێی');
+ return warn;
+}
 const NAMES={0:'🆕 نوێ',1:'📦 ئامادەکردن',2:'🚚 لە ڕێگایە',3:'✅ گەیەندرا','-1':'❌ هەڵوەشێنرایەوە','-2':'⛔ ڕەتکرایەوە','-3':'↩️ گەڕێنرایەوە'};
 const day=t=>new Date(t).toLocaleDateString('en-CA');
 function draw(){
  const done=O.filter(o=>o.status===3&&day(o.doneAt||o.ts)===day(Date.now()));
- $('v').innerHTML=`<h2>ئەمڕۆ: ${done.length} فرۆش · ${money(done.reduce((s,o)=>s+(Number(o.total)||0),0))}</h2><p>دوایین ١٠٠ داواکاری · نوێ: ${O.filter(o=>o.status===0).length}</p>`
+ $('v').innerHTML=(W.length?`<h2>کاڵای چاوەڕوان (${W.length})</h2>`+W.map(p=>`<div class="c"><b>${esc(p.n)}</b> — ${money(p.p)}<div>${esc(p.seller)} · ${esc(p.desc)}</div>${/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p.img||'')?`<img src="${p.img}" alt="" style="max-width:100%">`:''}<button data-ok="${esc(p.id)}">✅ پەسەندکردن</button><button data-no="${esc(p.id)}">سڕینەوە</button></div>`).join(''):'')+`<h2>ئەمڕۆ: ${done.length} فرۆش · ${money(done.reduce((s,o)=>s+(Number(o.total)||0),0))}</h2><p>دوایین ١٠٠ داواکاری · نوێ: ${O.filter(o=>o.status===0).length}</p>`
  +O.map(o=>{const open=o.status>=0&&o.status<3;return `<div class="c" data-id="${esc(o.id)}"><b>#${esc(o.no)} · ${esc(o.name)}</b> — ${NAMES[o.status]??''}
- <div>${esc(o.city)} ${esc(o.area)} ${esc(o.place)}</div><div>${(o.items||[]).map(i=>esc(i.n)+' × '+esc(i.q)).join('، ')}</div><div>${money(o.total)} · ${esc(o.pay)}</div>
+ <div>${esc(o.city)} ${esc(o.area)} ${esc(o.place)}</div><div>${(o.items||[]).map(i=>esc(i.n)+' × '+esc(i.q)).join('، ')}</div><div>${money(o.total)} · ${esc(o.pay)}</div>${open?check(o).map(w=>`<div>⚠️ ${esc(w)}</div>`).join(''):''}
  ${o.phone?`<a href="tel:${esc(o.phone)}">📞 ${esc(o.phone)}</a>`:''}
  ${open?`<select><option value="">— شۆفێر —</option>${D.map(x=>`<option value="${esc(x.id)}" ${x.id===o.driver?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${o.status===0?'<button data-s="1">✅ وەرگرتن</button>':''}<button data-s="-2">⛔ ڕەتکردنەوە</button>`:''}</div>`}).join('');
 }
@@ -51,9 +71,13 @@ document.onclick=async e=>{
  try{
   if(b.id==='in')await A.signInWithEmailAndPassword(auth,$('u').value.trim().toLowerCase()+'@dawakari.app',$('p').value).catch(()=>alert('ناو یان وشەی نهێنی هەڵەیە.'));
   else if(b.id==='out')await A.signOut(auth);
+  else if(b.dataset.ok)await F.updateDoc(ref('products',b.dataset.ok),{hidden:false});
+  else if(b.dataset.no){if(confirm('بسڕدرێتەوە؟'))await F.deleteDoc(ref('products',b.dataset.no))}
   else if(b.dataset.s){
    const s=Number(b.dataset.s),reason=s<0?prompt('هۆکاری ڕەتکردنەوە:'):'';
    if(reason===null)return;
+   const o=O.find(o=>o.id===b.closest('.c').dataset.id);
+   if(s===1&&check(o).length&&!confirm('ئاگاداری هەیە. هەر وەریبگرم؟'))return;
    b.disabled=true;await setStatus(b.closest('.c').dataset.id,s,reason);
   }
  }catch(err){console.error(err);b.disabled=false;fail()}
@@ -67,7 +91,9 @@ A.onAuthStateChanged(auth,u=>{
  $('login').hidden=!!u;$('app').hidden=!u;$('v').textContent='چاوەڕێ بکە…';
  if(!u)return;
  const no=()=>$('v').textContent='ڕێگەت پێنەدراوە.';
- offs=[F.onSnapshot(F.query(F.collection(db,'orders'),F.orderBy('ts','desc'),F.limit(100)),s=>{O=s.docs.map(d=>({...d.data(),id:d.id}));draw()},no),
+ offs=[F.onSnapshot(F.collection(db,'products'),s=>{Q=s.docs.map(d=>({...d.data(),id:d.id}));W=Q.filter(p=>p.hidden&&p.c==='فرۆشیاران');draw()},no),
+  F.onSnapshot(ref('settings','app'),s=>{S=s.data()||{};draw()},no),
+  F.onSnapshot(F.query(F.collection(db,'orders'),F.orderBy('ts','desc'),F.limit(100)),s=>{O=s.docs.map(d=>({...d.data(),id:d.id}));draw()},no),
   F.onSnapshot(F.collection(db,'staff'),s=>{D=s.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.role==='driver');draw()},no)];
 });
 </script></body></html>

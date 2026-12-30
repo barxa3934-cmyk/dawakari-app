@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function email() { return request.auth.token.get('email', ''); }
+    function user() { return email().split('@')[0]; }
+    function owner() { return signed() && email() == 'admin@dawakari.app'; }
+    function staffDoc() { return /databases/$(database)/documents/staff/$(user()); }
+    function staff() { return owner() || (signed() && email().matches('.*@dawakari[.]app') && exists(staffDoc()) && get(staffDoc()).data.role != 'none'); }
+    function manager() { return owner() || (staff() && get(staffDoc()).data.role == 'manager'); }
+    function driver() { return !owner() && staff() && get(staffDoc()).data.role == 'driver'; }
+    function office() { return staff() && !driver(); }
+    function me(uid) { return signed() && request.auth.uid == uid; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function notBlocked() { return !exists(/databases/$(database)/documents/blocked/$(request.auth.uid)); }
+    function myProduct() { return me(resource.data.get('ownerUid', '')) && notBlocked(); }
+
+    match /settings/{id} { allow read: if true; allow write: if owner(); }
+    match /products/{id} {
+      allow read: if true;
+      allow create, delete: if manager();
+      allow delete: if myProduct();
+      allow update: if manager() || (staff() && changed().hasOnly(['stock', 'sold']))
+        || (myProduct() && changed().hasOnly(['p', 'desc', 'stock', 'hidden']) && request.resource.data.p > 0
+          && (changed().hasOnly(['stock']) || request.resource.data.hidden == true));
+      allow create: if signed()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && notBlocked()
+        && id.matches('u[0-9]+')
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.c == 'فرۆشیاران'
+        && request.resource.data.p > 0
+        && request.resource.data.get('img', '').size() <= 300000
+        && request.resource.data.hidden == true
+        && request.resource.data.keys().hasOnly(['n','c','p','pcs','kg','img','desc','seller','ownerUid','hidden']);
+    }
+    match /reviews/{id} {
+      allow read: if true;
+      allow create: if me(request.resource.data.uid) && id.matches('.*_' + request.auth.uid);
+      allow update: if me(resource.data.uid) && me(request.resource.data.uid);
+      allow delete: if staff() || me(resource.data.uid);
+    }
+    match /customers/{uid} { allow read: if me(uid) || staff(); allow write: if me(uid); }
+    match /accounts/{uid} { allow read: if me(uid) || staff(); allow write: if manager(); }
+    match /orders/{id} {
+      allow read: if office()
+        || (driver() && resource.data.get('driver', '') == user())
+        || (signed() && resource.data.uid == request.auth.uid);
+      allow create: if office() || (me(request.resource.data.uid) && request.resource.data.status == 0
+        && request.resource.data.paid == false && notBlocked());
+      allow update: if office()
+        || (driver() && resource.data.get('driver', '') == user()
+          && changed().hasOnly(['status','upd','taken','counted','doneAt','dloc'])
+          && request.resource.data.status in [2, 3])
+        || (me(resource.data.uid) &&
+          ((changed().hasOnly(['status']) && resource.data.status == 0 && request.resource.data.status == -1)
+           || changed().hasOnly(['ret'])));
+      allow delete: if manager();
+    }
+    match /messages/{id} {
+      allow read: if staff() || (signed() && resource.data.uid in [request.auth.uid, 'all']);
+      allow create: if staff() || (me(request.resource.data.uid)
+        && request.resource.data.from == 'c'
+        && request.resource.data.get('text','').size() <= 1500
+        && request.resource.data.get('img','').size() <= 300000
+        && notBlocked());
+    }
+    match /staff/{id} { allow read: if staff(); allow write: if owner(); }
+    match /logs/{id} { allow read, create: if staff(); }
+    match /costs/{id} { allow read, write: if staff(); }
+    match /blocked/{id} { allow read, write: if staff(); }
+  }
+}
