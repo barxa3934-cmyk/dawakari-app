@@ -132,11 +132,19 @@ function openApp(key){
 }
 const showDriver=()=>$('hf').src='driver.html?boss=1&as='+encodeURIComponent($('hd').value);
 const closeApp=()=>{$('hub').hidden=true;$('hf').src='about:blank'};
+/* ئاگادارییەکانی کۆگا */
+let WM=[],WP=[];
 /* ئاگاداریی شۆفێرەکان */
 const ALERT={sos:'🆘 فریاکەوتن',accident:'💥 ڕووداو',vehicle:'🔧 ئۆتۆمبێل',road:'🚧 ڕێگا',settle:'📨 داوای تەسفیە',leave:'🏖️ داوای مۆڵەت',chat:'💬 نامە'};
 let AL=[],seenAt=0;try{seenAt=Number(localStorage.getItem('boss_seen'))||0}catch{}
 const alerts=()=>{const L=AL.filter(r=>r.from==='d'&&ALERT[r.type]&&r.ts>Math.max(seenAt,Date.now()-864e5));
- $('alerts').innerHTML=L.length?`<div class="al">${L.slice(0,6).map(r=>`<div><b>${ALERT[r.type]}</b> — ${esc(ST.find(x=>x.id===(r.by||r.driver))?.name||r.by||r.driver)}: ${esc(r.text)}</div>`).join('')}<button id="read">بینیم ✓</button></div>`:''};
+ const K=WM.filter(m=>m.to==='office'&&m.ts>Math.max(seenAt,Date.now()-864e5)),wait=WP.length;
+ $('alerts').innerHTML=(wait||K.length?`<div class="al">${wait?`<div><b>📦 کۆگا:</b> ${wait} زیان چاوەڕێی پەسەندکردنە</div>`:''}${K.slice(0,5).map(m=>`<div>📦 <b>${esc(m.by)}</b>: ${esc(m.text)}</div>`).join('')}<button data-app="stock">کردنەوەی کۆگا</button>${K.length?'<button id="read">بینیم ✓</button>':''}</div>`:'')+(L.length?`<div class="al">${L.slice(0,6).map(r=>`<div><b>${ALERT[r.type]}</b> — ${esc(ST.find(x=>x.id===(r.by||r.driver))?.name||r.by||r.driver)}: ${esc(r.text)}</div>`).join('')}<button id="read">بینیم ✓</button></div>`:'')};
+function watchStock(){
+ const a=F.onSnapshot(F.query(F.collection(db,'wdocs'),F.where('kind','==','msg')),s=>{WM=s.docs.map(d=>d.data()).sort((x,y)=>y.ts-x.ts);alerts()},()=>{});
+ const b=F.onSnapshot(F.query(F.collection(db,'wmoves'),F.where('status','==','pending')),s=>{WP=s.docs;alerts()},()=>{});
+ return()=>{a();b()};
+}
 function watchReports(){
  let first=true;
  return F.onSnapshot(F.query(F.collection(db,'reports'),F.orderBy('ts','desc'),F.limit(30)),s=>{
@@ -205,6 +213,6 @@ gate(['manager','orders'],(u,d)=>{
   live('open',F.query(F.collection(db,'orders'),F.where('status','in',[0,1,2])),no),
   live('today',F.query(F.collection(db,'orders'),F.where('doneAt','>=',new Date().setHours(0,0,0,0))),no),
   F.onSnapshot(F.collection(db,'staff'),s=>{ST=s.docs.map(d=>({...d.data(),id:d.id}));D=ST.filter(x=>x.role==='driver');people();alerts();draw()},no),
-  watchReports()];
+  watchReports(),...(me==='o'?[]:[watchStock()])];
 });
 </script></body></html>
