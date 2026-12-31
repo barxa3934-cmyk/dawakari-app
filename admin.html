@@ -19,16 +19,20 @@ summary{cursor:pointer;padding:4px 0}
 nav{position:fixed;bottom:0;inset-inline:0;display:flex;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
 nav button,.f button{background:transparent;color:var(--mu);margin:0;font-size:14px}
 nav button.on,.f button.on{background:#2f6fe4;color:#fff}.f{display:flex;gap:6px}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.apps button{min-height:86px;margin:0}
+#hub{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}#hub .r{padding:4px 8px}#hub button,#hub select{width:auto;margin:0}#hub select{flex:1;min-width:0}#hf{flex:1;border:0;width:100%}
+.al{border:2px solid #e5484d;border-radius:14px;padding:10px;margin:8px 0}
 [hidden]{display:none!important}
 </style></head><body><div id="login" hidden><h2>بەڕێوەبەر — چوونەژوورەوە</h2><input id="u" placeholder="ناوی بەکارهێنەر"><input id="p" type="password" placeholder="وشەی نهێنی"><button id="in">چوونەژوورەوە</button></div>
 <div id="app" hidden>
 <div class="r"><h2>بەڕێوەبەر</h2><button id="out" class="no" style="width:auto">دەرچوون</button></div>
-<div id="stats" class="g"></div>
+<div id="alerts"></div><div id="stats" class="g"></div>
 <section id="t-orders"><div class="f"><button data-f="open" class="on">چالاک</button><button data-f="done">گەیەندرا</button><button data-f="all">هەموو</button></div><div id="v">چاوەڕێ بکە…</div></section>
 <section id="t-prods" hidden><div id="w"></div></section>
 <section id="t-acc" hidden><div class="c"><b>هەژماری نوێ</b><input id="an" placeholder="ناو"><input id="au" placeholder="ناوی بەکارهێنەر (ئینگلیزی)"><input id="ap" type="password" placeholder="وشەی نهێنی (لانیکەم ٨)"><select id="ar"></select><button id="make">دروستکردنی هەژمار</button></div><div id="list"></div></section>
-<section id="t-more" hidden><div class="r" id="ctl"><a class="ln" href="control.html">🛠️ کۆنترۆڵی هەموو ئەپەکان</a></div><div class="r"><a class="ln" href="stock.html">📦 کۆگا</a><a class="ln" href="pos.html">🧾 کاشێر</a></div><div class="r"><a class="ln" href="manage.html">⚙️ کاڵا و ڕێکخستن</a></div></section>
-<nav><button data-tab="orders" class="on">🛒 داواکاری</button><button data-tab="prods" id="prd">🏷️ کاڵا</button><button data-tab="acc" id="acc">👥 هەژمار</button><button data-tab="more">☰ زیاتر</button></nav></div>
+<section id="t-apps" hidden><h3>هەموو ئەپەکان</h3><div id="apps" class="apps"></div></section>
+<nav><button data-tab="orders" class="on">🛒 داواکاری</button><button data-tab="prods" id="prd">🏷️ کاڵا</button><button data-tab="acc" id="acc">👥 هەژمار</button><button data-tab="apps">📱 ئەپەکان</button></nav></div>
+<div id="hub" hidden><div class="r"><button id="back">→ گەڕانەوە</button><b id="ht"></b><select id="hd" hidden></select></div><iframe id="hf" title="ئەپ" allow="camera; microphone; geolocation; clipboard-write"></iframe></div>
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const [{initializeApp},A,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
@@ -115,12 +119,41 @@ async function makeAccount(){
  await F.setDoc(ref('staff',u),{name,role,branch:'',phone:'',pay:0});
  ['an','au','ap'].forEach(i=>$(i).value='');alert('هەژمارەکە دروست کرا ✅');
 }
+/* ---------- هەموو ئەپەکان لە ناو ئەپی بەڕێوەبەر ---------- */
+const APPS=[['driver','🚚','شۆفێر','driver.html','am'],['control','🎛️','کۆنترۆڵ و ڕاپۆرتی شۆفێر','control.html','a'],['manage','⚙️','کاڵا و ڕێکخستن','manage.html','amo'],['pos','🧾','کاشێر','pos.html','am'],['stock','📦','کۆگا','stock.html','am'],['seller','🏷️','فرۆشیاران','seller.html','a'],['shop','🛍️','ئەپی کڕیار','index.html','amo']];
+let me='o';
+const tiles=()=>$('apps').innerHTML=APPS.filter(a=>a[4].includes(me)).map(a=>`<button data-app="${a[0]}">${a[1]}<br>${a[2]}</button>`).join('');
+function openApp(key){
+ const a=APPS.find(x=>x[0]===key&&x[4].includes(me));if(!a)return;
+ $('ht').textContent=a[1]+' '+a[2];$('hd').hidden=key!=='driver';$('hub').hidden=false;
+ if(key!=='driver')return $('hf').src=a[3]+(key==='shop'?'':'?boss=1');
+ $('hd').innerHTML=D.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')||'<option value="">هیچ شۆفێرێک نییە</option>';
+ showDriver();
+}
+const showDriver=()=>$('hf').src='driver.html?boss=1&as='+encodeURIComponent($('hd').value);
+const closeApp=()=>{$('hub').hidden=true;$('hf').src='about:blank'};
+/* ئاگاداریی شۆفێرەکان */
+const ALERT={sos:'🆘 فریاکەوتن',accident:'💥 ڕووداو',vehicle:'🔧 ئۆتۆمبێل',road:'🚧 ڕێگا',settle:'📨 داوای تەسفیە',leave:'🏖️ داوای مۆڵەت',chat:'💬 نامە'};
+let AL=[],seenAt=0;try{seenAt=Number(localStorage.getItem('boss_seen'))||0}catch{}
+const alerts=()=>{const L=AL.filter(r=>r.from==='d'&&ALERT[r.type]&&r.ts>Math.max(seenAt,Date.now()-864e5));
+ $('alerts').innerHTML=L.length?`<div class="al">${L.slice(0,6).map(r=>`<div><b>${ALERT[r.type]}</b> — ${esc(ST.find(x=>x.id===(r.by||r.driver))?.name||r.by||r.driver)}: ${esc(r.text)}</div>`).join('')}<button id="read">بینیم ✓</button></div>`:''};
+function watchReports(){
+ let first=true;
+ return F.onSnapshot(F.query(F.collection(db,'reports'),F.orderBy('ts','desc'),F.limit(30)),s=>{
+  AL=s.docs.map(d=>d.data());
+  if(!first&&s.docChanges().some(c=>c.type==='added'&&c.doc.data().from==='d'&&ALERT[c.doc.data().type]))alarm();
+  first=false;alerts();
+ },()=>{});
+}
 const fail=()=>alert('سەرکەوتوو نەبوو. ئینتەرنێت و دەسەڵاتەکان بپشکنە.');
 document.onclick=async e=>{
  const b=e.target.closest('button');if(!b)return;
  try{
   if(b.id==='in')await A.signInWithEmailAndPassword(auth,$('u').value.trim().toLowerCase()+'@dawakari.app',$('p').value).catch(()=>alert('ناو یان وشەی نهێنی هەڵەیە.'));
-  else if(b.id==='out')await A.signOut(auth);
+  else if(b.id==='out'){closeApp();await A.signOut(auth)}
+  else if(b.id==='back')closeApp();
+  else if(b.id==='read'){seenAt=Date.now();try{localStorage.setItem('boss_seen',seenAt)}catch{}alerts()}
+  else if(b.dataset.app)openApp(b.dataset.app);
   else if(b.dataset.tab){for(const x of document.querySelectorAll('nav button')){x.classList.toggle('on',x===b);$('t-'+x.dataset.tab).hidden=x!==b}scrollTo(0,0)}
   else if(b.dataset.f){view=b.dataset.f;for(const x of b.parentNode.children)x.classList.toggle('on',x===b);draw()}
   else if(b.id==='make'){b.disabled=true;await makeAccount();b.disabled=false}
@@ -137,9 +170,10 @@ document.onclick=async e=>{
 };
 document.onchange=async e=>{
  const t=e.target;
+ if(t.id==='hd')return showDriver();
  if(t.dataset.role){await F.updateDoc(ref('staff',t.dataset.role),{role:t.value}).catch(fail);return}
  if(t.tagName!=='SELECT'||!t.closest('.c[data-id]'))return;
- try{await F.updateDoc(ref('orders',e.target.closest('.c').dataset.id),{driver:e.target.value,upd:Date.now()})}catch{fail();draw()}
+ try{await F.updateDoc(ref('orders',e.target.closest('.c').dataset.id),{driver:t.value,dname:D.find(x=>x.id===t.value)?.name||'',dphone:D.find(x=>x.id===t.value)?.phone||'',dloc:'',upd:Date.now()})}catch{fail();draw()}
 };
 /* دوایین ١٠٠ + هەموو داواکارییە چالاکەکان + گەیەندراوەکانی ئەمڕۆ */
 let G={},snd;
@@ -161,15 +195,16 @@ function live(key,q,no){
 gate(['manager','orders'],(u,d)=>{
  offs.forEach(f=>f());offs=[];O=[];D=[];G={};
  $('login').hidden=!!u;$('app').hidden=!u;$('acc').hidden=u?.email!=='admin@dawakari.app';$('v').textContent='چاوەڕێ بکە…';
- $('ctl').hidden=u?.email!=='admin@dawakari.app';
  $('prd').hidden=!(u?.email==='admin@dawakari.app'||d?.role==='manager');
- if(!u)return;
+ if(!u){closeApp();return}
+ me=u.email==='admin@dawakari.app'?'a':d?.role==='manager'?'m':'o';tiles();
  const no=()=>$('v').textContent='ڕێگەت پێنەدراوە.';
  offs=[F.onSnapshot(F.collection(db,'products'),s=>{Q=s.docs.map(d=>({...d.data(),id:d.id}));W=Q.filter(p=>p.hidden&&p.c==='فرۆشیاران');draw()},no),
   F.onSnapshot(ref('settings','app'),s=>{S=s.data()||{};draw()},no),
   live('new',F.query(F.collection(db,'orders'),F.orderBy('ts','desc'),F.limit(100)),no),
   live('open',F.query(F.collection(db,'orders'),F.where('status','in',[0,1,2])),no),
   live('today',F.query(F.collection(db,'orders'),F.where('doneAt','>=',new Date().setHours(0,0,0,0))),no),
-  F.onSnapshot(F.collection(db,'staff'),s=>{ST=s.docs.map(d=>({...d.data(),id:d.id}));D=ST.filter(x=>x.role==='driver');people();draw()},no)];
+  F.onSnapshot(F.collection(db,'staff'),s=>{ST=s.docs.map(d=>({...d.data(),id:d.id}));D=ST.filter(x=>x.role==='driver');people();alerts();draw()},no),
+  watchReports()];
 });
 </script></body></html>

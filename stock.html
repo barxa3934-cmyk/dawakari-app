@@ -18,7 +18,9 @@ a{display:inline-block;padding:6px 0;margin-inline-end:16px}
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const [{initializeApp},A,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
-const app=initializeApp({apiKey:"AIzaSyAFfF6oqdtUfjnB-2rAJaJ0Y_0UOCietGY",authDomain:"dawakari-8f37c.firebaseapp.com",projectId:"dawakari-8f37c",appId:"1:750605030592:web:6653e210b33e4bd2ac0925"},'stock');
+const EMB=new URLSearchParams(location.search).has('boss')&&window.parent!==window;
+const app=initializeApp({apiKey:"AIzaSyAFfF6oqdtUfjnB-2rAJaJ0Y_0UOCietGY",authDomain:"dawakari-8f37c.firebaseapp.com",projectId:"dawakari-8f37c",appId:"1:750605030592:web:6653e210b33e4bd2ac0925"},EMB?'boss':'stock');
+if(EMB)document.getElementById('out').hidden=true;
 const auth=A.getAuth(app),db=F.getFirestore(app),v=document.getElementById('v');
 const ref=(c,id)=>F.doc(db,c,id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -38,7 +40,7 @@ let P=[],filter='all',code='';
 const soon=()=>new Date(Date.now()+30*864e5).toLocaleDateString('en-CA');
 function draw(){
  const q=$('q').value.trim().toLowerCase(),limit=soon();
- const L=P.filter(p=>(!q||String(p.n).toLowerCase().includes(q)||p.bar===q)
+ const L=P.filter(p=>(!q||String(p.n).toLowerCase().includes(q)||String(p.bar||'').toLowerCase()===q)
   &&(filter!=='low'||(p.stock!==''&&p.stock!=null&&p.stock<=5))&&(filter!=='exp'||(p.exp&&p.exp<=limit)));
  $('v').innerHTML=(code?`<p>بارکۆدی نوێ: <b>${esc(code)}</b> — کاڵاکە بدۆزەرەوە و «بەستنەوە» دابگرە.</p>`:'')
  +L.slice(0,40).map(p=>`<div class="c" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><div>${esc(p.bar)}</div>

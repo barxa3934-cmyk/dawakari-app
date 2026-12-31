@@ -16,7 +16,9 @@ img{max-width:100%;max-height:160px}
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const [{initializeApp},A,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
-const app=initializeApp({apiKey:"AIzaSyAFfF6oqdtUfjnB-2rAJaJ0Y_0UOCietGY",authDomain:"dawakari-8f37c.firebaseapp.com",projectId:"dawakari-8f37c",appId:"1:750605030592:web:6653e210b33e4bd2ac0925"},'seller');
+const EMB=new URLSearchParams(location.search).has('boss')&&window.parent!==window;
+const app=initializeApp({apiKey:"AIzaSyAFfF6oqdtUfjnB-2rAJaJ0Y_0UOCietGY",authDomain:"dawakari-8f37c.firebaseapp.com",projectId:"dawakari-8f37c",appId:"1:750605030592:web:6653e210b33e4bd2ac0925"},EMB?'boss':'seller');
+if(EMB)document.getElementById('out').hidden=true;
 const auth=A.getAuth(app),db=F.getFirestore(app),v=document.getElementById('v');
 const ref=(c,id)=>F.doc(db,c,id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -32,7 +34,7 @@ const gate=(roles,cb)=>A.onAuthStateChanged(auth,u=>{
  unS=F.onSnapshot(ref('staff',name),s=>{const d=s.data();if(!roles.includes(d?.role))return out();if(!on){on=true;cb(u,d)}},out);
 });
 const $=id=>document.getElementById(id);
-let P=[],off,myName='فرۆشیار';
+let P=[],off,myName='فرۆشیار',boss=false;
 async function shrink(file){
  const i=await createImageBitmap(file),k=Math.min(1,700/Math.max(i.width,i.height)),c=document.createElement('canvas');
  c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
@@ -41,7 +43,7 @@ async function shrink(file){
 function draw(){
  $('v').innerHTML=P.map(p=>`<div class="c" data-id="${esc(p.id)}">${/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p.img||'')?`<img src="${p.img}" alt="">`:''}<div><b>${esc(p.n)}</b> · فرۆشراو: ${Number(p.sold)||0}${p.hidden?' · ⏳ چاوەڕێی پەسەندکردن':''}</div>
  <label>نرخ<input name="p" type="number" value="${esc(p.p)}"></label><label>ژمارە لە کۆگا<input name="s" type="number" min="0" value="${esc(p.stock)}"></label>
- <button data-a="save">پاشەکەوتکردن</button><button data-a="del">سڕینەوە</button></div>`).join('')||'<p>هێشتا کاڵات نییە.</p>';
+ ${boss&&p.hidden?'<button data-a="ok">✅ پەسەندکردن</button>':''}<button data-a="save">پاشەکەوتکردن</button><button data-a="del">سڕینەوە</button></div>`).join('')||'<p>هێشتا کاڵات نییە.</p>';
 }
 document.onclick=async e=>{
  const b=e.target.closest('button');if(!b)return;b.disabled=true;
@@ -58,9 +60,10 @@ document.onclick=async e=>{
    }
   }else if(b.dataset.a){
    const c=b.closest('.c'),r=ref('products',c.dataset.id);
-   if(b.dataset.a==='del'){if(confirm('بسڕدرێتەوە؟'))await F.deleteDoc(r)}
+   if(b.dataset.a==='ok')await F.updateDoc(r,{hidden:false});
+   else if(b.dataset.a==='del'){if(confirm('بسڕدرێتەوە؟'))await F.deleteDoc(r)}
    else{const s=c.querySelector('[name=s]').value;const p=Number(c.querySelector('[name=p]').value),x={stock:s===''?'':Math.max(0,Number(s))};
-    if(p!==P.find(y=>y.id===c.dataset.id).p)Object.assign(x,{p,hidden:true});
+    if(p!==P.find(y=>y.id===c.dataset.id).p)Object.assign(x,boss?{p}:{p,hidden:true});
     await F.updateDoc(r,x)}
   }
  }catch(err){console.error(err);alert('سەرکەوتوو نەبوو.')}
@@ -68,6 +71,7 @@ document.onclick=async e=>{
 };
 gate(['seller'],(u,d)=>{
  off?.();P=[];myName=d?.name||'فرۆشیار';$('login').hidden=!!u;$('app').hidden=!u;
- if(u)off=F.onSnapshot(F.query(F.collection(db,'products'),F.where('ownerUid','==',u.uid)),s=>{P=s.docs.map(d=>({...d.data(),id:d.id}));draw()},()=>$('v').textContent='کاڵاکان نەهاتن.');
+ boss=u?.email==='admin@dawakari.app';
+ if(u)off=F.onSnapshot(F.query(F.collection(db,'products'),boss?F.where('c','==','فرۆشیاران'):F.where('ownerUid','==',u.uid)),s=>{P=s.docs.map(d=>({...d.data(),id:d.id}));draw()},()=>$('v').textContent='کاڵاکان نەهاتن.');
 });
 </script></body></html>

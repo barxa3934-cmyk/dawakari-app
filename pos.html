@@ -12,12 +12,14 @@ a{display:inline-block;padding:6px 0;margin-inline-end:16px}
 @media print{#app>:not(#bill){display:none}#bill button{display:none}}
 </style></head><body><div id="login" hidden><h2>کاشێر — چوونەژوورەوە</h2><input id="u" placeholder="ناوی بەکارهێنەر"><input id="p" type="password" placeholder="وشەی نهێنی"><button id="in">چوونەژوورەوە</button></div>
 <div id="app" hidden><label>📷 بارکۆد<input id="scan" type="file" accept="image/*" capture="environment"></label>
-<input id="q" placeholder="ناوی کاڵا"><div id="found"></div><div id="cart"></div><div id="bill"></div>
+<input id="q" placeholder="ناوی کاڵا یان بارکۆد"><div id="found"></div><div id="cart"></div><div id="bill"></div>
 <button id="out">چوونەدەرەوە</button></div><div id="box" hidden></div>
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const [{initializeApp},A,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
-const app=initializeApp({apiKey:"AIzaSyAFfF6oqdtUfjnB-2rAJaJ0Y_0UOCietGY",authDomain:"dawakari-8f37c.firebaseapp.com",projectId:"dawakari-8f37c",appId:"1:750605030592:web:6653e210b33e4bd2ac0925"},'pos');
+const EMB=new URLSearchParams(location.search).has('boss')&&window.parent!==window;
+const app=initializeApp({apiKey:"AIzaSyAFfF6oqdtUfjnB-2rAJaJ0Y_0UOCietGY",authDomain:"dawakari-8f37c.firebaseapp.com",projectId:"dawakari-8f37c",appId:"1:750605030592:web:6653e210b33e4bd2ac0925"},EMB?'boss':'pos');
+if(EMB)document.getElementById('out').hidden=true;
 const auth=A.getAuth(app),db=F.getFirestore(app),v=document.getElementById('v');
 const ref=(c,id)=>F.doc(db,c,id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -36,11 +38,11 @@ const $=id=>document.getElementById(id);
 let P=[],cart={},busy=false;
 const today=()=>new Date().toLocaleDateString('en-CA');
 const price=(x,q)=>{const b=x.ends&&x.ends<today()&&x.old>0?x.old:x.p;return x.wq>0&&x.wp>0&&q>=x.wq?Math.min(x.wp,b):b};
-const items=()=>Object.entries(cart).map(([id,q])=>{const x=P.find(p=>p.id===id);return{id,n:x.n,p:price(x,q),q}});
+const items=()=>Object.entries(cart).filter(([id])=>P.some(p=>p.id===id)).map(([id,q])=>{const x=P.find(p=>p.id===id);return{id,n:x.n,p:price(x,q),q}});
 const total=L=>L.reduce((s,i)=>s+i.p*i.q,0);
 function find(){
  const q=$('q').value.trim().toLowerCase();
- $('found').innerHTML=q?P.filter(p=>String(p.n).toLowerCase().includes(q)).slice(0,8).map(p=>`<button data-add="${esc(p.id)}">${esc(p.n)} — ${money(price(p,1))}</button>`).join(''):'';
+ $('found').innerHTML=q?P.filter(p=>String(p.n).toLowerCase().includes(q)||String(p.bar||'').toLowerCase()===q).slice(0,8).map(p=>`<button data-add="${esc(p.id)}">${esc(p.n)} — ${money(price(p,1))}</button>`).join(''):'';
 }
 function draw(){
  const L=items();

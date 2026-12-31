@@ -19,6 +19,7 @@ const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const [{initializeApp},A,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
 const app=initializeApp({apiKey:"AIzaSyAFfF6oqdtUfjnB-2rAJaJ0Y_0UOCietGY",authDomain:"dawakari-8f37c.firebaseapp.com",projectId:"dawakari-8f37c",appId:"1:750605030592:web:6653e210b33e4bd2ac0925"},'boss');
 const auth=A.getAuth(app),db=F.getFirestore(app),$=id=>document.getElementById(id);
+if(new URLSearchParams(location.search).has('boss')&&window.parent!==window)for(const x of document.querySelectorAll('#app>p,#out'))x.hidden=true;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const money=x=>(Number(x)||0).toLocaleString('en')+' د.ع';
 const safe=i=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(i||'');
@@ -98,6 +99,7 @@ document.onclick=async e=>{
     else if(['p','total','wallet','debt','pay','stock'].includes(k)&&!(k==='stock'&&v==='')){v=Number(v);if(!(v>=0))throw new Error('num')}
     u[k]=v;
    }
+   if(col==='orders'&&'driver' in u){const s=D.staff.find(y=>y.id===u.driver);Object.assign(u,{dname:s?.name||'',dphone:s?.phone||'',dloc:''})}
    if(Object.keys(u).length){
     if(col==='orders')u.upd=Date.now();
     await F.setDoc(ref,u,{merge:true});await log('دەستکاری '+col+': '+(x.n||x.no||x.name||id));
