@@ -27,7 +27,7 @@ nav button.on,.f button.on{background:#2f6fe4;color:#fff}.f{display:flex;gap:6px
 <section id="t-orders"><div class="f"><button data-f="open" class="on">چالاک</button><button data-f="done">گەیەندرا</button><button data-f="all">هەموو</button></div><div id="v">چاوەڕێ بکە…</div></section>
 <section id="t-prods" hidden><div id="w"></div></section>
 <section id="t-acc" hidden><div class="c"><b>هەژماری نوێ</b><input id="an" placeholder="ناو"><input id="au" placeholder="ناوی بەکارهێنەر (ئینگلیزی)"><input id="ap" type="password" placeholder="وشەی نهێنی (لانیکەم ٨)"><select id="ar"></select><button id="make">دروستکردنی هەژمار</button></div><div id="list"></div></section>
-<section id="t-more" hidden><div class="r"><a class="ln" href="stock.html">📦 کۆگا</a><a class="ln" href="pos.html">🧾 کاشێر</a></div><div class="r"><a class="ln" href="manage.html">⚙️ کاڵا و ڕێکخستن</a></div></section>
+<section id="t-more" hidden><div class="r" id="ctl"><a class="ln" href="control.html">🛠️ کۆنترۆڵی هەموو ئەپەکان</a></div><div class="r"><a class="ln" href="stock.html">📦 کۆگا</a><a class="ln" href="pos.html">🧾 کاشێر</a></div><div class="r"><a class="ln" href="manage.html">⚙️ کاڵا و ڕێکخستن</a></div></section>
 <nav><button data-tab="orders" class="on">🛒 داواکاری</button><button data-tab="prods" id="prd">🏷️ کاڵا</button><button data-tab="acc" id="acc">👥 هەژمار</button><button data-tab="more">☰ زیاتر</button></nav></div>
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
@@ -161,6 +161,7 @@ function live(key,q,no){
 gate(['manager','orders'],(u,d)=>{
  offs.forEach(f=>f());offs=[];O=[];D=[];G={};
  $('login').hidden=!!u;$('app').hidden=!u;$('acc').hidden=u?.email!=='admin@dawakari.app';$('v').textContent='چاوەڕێ بکە…';
+ $('ctl').hidden=u?.email!=='admin@dawakari.app';
  $('prd').hidden=!(u?.email==='admin@dawakari.app'||d?.role==='manager');
  if(!u)return;
  const no=()=>$('v').textContent='ڕێگەت پێنەدراوە.';
