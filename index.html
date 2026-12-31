@@ -414,6 +414,7 @@ async function fireStore(){
    const parts={};for(const i of o.items){const u=prod(i.id)?.ownerUid;if(u)(parts[u]||=[]).push({id:i.id,n:i.n,o:i.o||'',p:i.p,q:i.q})}
    const sellers=Object.keys(parts),uid=auth.currentUser.uid;
    const r=await F.addDoc(F.collection(db,'orders'),{...o,uid,...(sellers.length?{sellers}:{})});
+    fetch('https://dawakari-ab94.barxa3837.workers.dev',{method:'POST',body:r.id,keepalive:true}).catch(()=>{});
    /* بەشی هەر فرۆشیارێک، بەبێ ناو و مۆبایلی کڕیار */
    for(const s of sellers){const total=parts[s].reduce((a,i)=>a+i.p*i.q-(prod(i.id)?.bogo?Math.floor(i.q/2)*i.p:0),0);
     await F.setDoc(F.doc(db,'sorders',r.id+'_'+s),{order:r.id,seller:s,no:o.no,ts:o.ts,city:o.city,items:parts[s],total,st:'new',ds:0}).catch(e=>console.error(e))}},
