@@ -1,4 +1,4 @@
-const C='dk-v7',A=['index.html','stock.html','manifest-stock.json','manifest.json','icon-192.png','icon-512.png'];
+const C='dk-v8',A=['index.html','seller.html','manifest-seller.json','stock.html','manifest-stock.json','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(a=>c.add(a).catch(()=>{})))))});
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||!(r.url.startsWith(location.origin)||/fonts\.(googleapis|gstatic)|gstatic\.com\/firebasejs|cdnjs\.cloudflare\.com/.test(r.url)))return;

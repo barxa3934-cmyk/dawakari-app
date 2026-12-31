@@ -120,7 +120,7 @@ async function makeAccount(){
  ['an','au','ap'].forEach(i=>$(i).value='');alert('هەژمارەکە دروست کرا ✅');
 }
 /* ---------- هەموو ئەپەکان لە ناو ئەپی بەڕێوەبەر ---------- */
-const APPS=[['driver','🚚','شۆفێر','driver.html','am'],['control','🎛️','کۆنترۆڵ و ڕاپۆرتی شۆفێر','control.html','a'],['manage','⚙️','کاڵا و ڕێکخستن','manage.html','amo'],['pos','🧾','کاشێر','pos.html','am'],['stock','📦','کۆگا','stock.html','am'],['seller','🏷️','فرۆشیاران','seller.html','a'],['shop','🛍️','ئەپی کڕیار','index.html','amo']];
+const APPS=[['driver','🚚','شۆفێر','driver.html','am'],['control','🎛️','کۆنترۆڵ و ڕاپۆرتی شۆفێر','control.html','a'],['manage','⚙️','کاڵا و ڕێکخستن','manage.html','amo'],['pos','🧾','کاشێر','pos.html','am'],['stock','📦','کۆگا','stock.html','am'],['seller','🏷️','فرۆشیاران','seller.html','am'],['shop','🛍️','ئەپی کڕیار','index.html','amo']];
 let me='o';
 const tiles=()=>$('apps').innerHTML=APPS.filter(a=>a[4].includes(me)).map(a=>`<button data-app="${a[0]}">${a[1]}<br>${a[2]}</button>`).join('');
 function openApp(key){
@@ -191,10 +191,13 @@ function alarm(){
  if(!snd)return;
  const o=snd.createOscillator();o.frequency.value=880;o.connect(snd.destination);o.start();o.stop(snd.currentTime+.4);
 }
+/* دۆخی داواکاری دەنێرێت بۆ فرۆشیارەکانی (بەبێ زانیاری کڕیار) */
+const sent=new Map();
+function mirror(L){for(const o of L){if(!o.sellers?.length||!o.status||sent.get(o.id)===o.status)continue;sent.set(o.id,o.status);for(const s of o.sellers)F.updateDoc(ref('sorders',o.id+'_'+s),{ds:o.status}).catch(()=>{})}}
 function live(key,q,no){
  let first=true;
  return F.onSnapshot(q,s=>{
-  G[key]=s.docs.map(d=>({...d.data(),id:d.id}));
+  G[key]=s.docs.map(d=>({...d.data(),id:d.id}));mirror(G[key]);
   if(key==='open'){if(!first&&s.docChanges().some(c=>c.type==='added'&&c.doc.data().status===0))alarm();first=false}
   O=[...new Map(Object.values(G).flat().map(o=>[o.id,o])).values()].sort((a,b)=>b.ts-a.ts);
   draw();
