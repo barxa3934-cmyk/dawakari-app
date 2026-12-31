@@ -80,7 +80,7 @@ const safe=i=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(i||''
 function draw(){
  const done=O.filter(o=>o.status===3&&day(o.doneAt||o.ts)===day(Date.now()));
  $('stats').innerHTML=[[money(done.reduce((s,o)=>s+(Number(o.total)||0),0)),'فرۆشی ئەمڕۆ'],[O.filter(o=>o.status===0).length,'داواکاری نوێ'],[W.length,'کاڵای چاوەڕوان']].map(([v,n])=>`<div class="st"><b>${v}</b>${n}</div>`).join('');
- $('w').innerHTML=W.map(p=>`<div class="c"><div class="r" style="justify-content:flex-start">${safe(p.img)?`<img class="th" src="${p.img}" alt="">`:''}<div><b>${esc(p.n)}</b><div>${money(p.p)}</div><div class="mu">${esc(p.seller)} ${esc(p.desc)}</div></div></div><div class="r"><button class="ok" data-ok="${esc(p.id)}">پەسەندکردن</button><button class="no" data-no="${esc(p.id)}">سڕینەوە</button></div></div>`).join('')||'<p class="mu">هیچ کاڵایەک چاوەڕوان نییە.</p>';
+ $('w').innerHTML=W.map(p=>`<div class="c"><div class="r" style="justify-content:flex-start">${safe(p.img)?`<img loading="lazy" class="th" src="${p.img}" alt="">`:''}<div><b>${esc(p.n)}</b><div>${money(p.p)}</div><div class="mu">${esc(p.seller)} ${esc(p.desc)}</div></div></div><div class="r"><button class="ok" data-ok="${esc(p.id)}">پەسەندکردن</button><button class="no" data-no="${esc(p.id)}">سڕینەوە</button></div></div>`).join('')||'<p class="mu">هیچ کاڵایەک چاوەڕوان نییە.</p>';
  const L=O.filter(o=>view==='all'||(view==='done'?o.status===3:o.status>=0&&o.status<3));
  $('v').innerHTML=L.map(o=>{const open=o.status>=0&&o.status<3,I=o.items||[];return `<div class="c" data-id="${esc(o.id)}">
  <div class="r"><b>${esc(o.name)} <span class="mu">#${esc(o.no)}</span></b><span class="bd">${NAMES[o.status]??''}</span></div>
@@ -218,4 +218,5 @@ gate(['manager','orders'],(u,d)=>{
   F.onSnapshot(F.collection(db,'staff'),s=>{ST=s.docs.map(d=>({...d.data(),id:d.id}));D=ST.filter(x=>x.role==='driver');people();alerts();draw()},no),
   watchReports(),...(me==='o'?[]:[watchStock()])];
 });
-</script></body></html>
+</script><script>(()=>{const b=document.createElement('div');b.setAttribute('role','status');b.textContent='ئینتەرنێت نییە';b.style.cssText='position:fixed;bottom:0;left:0;right:0;padding:8px;background:#b3261e;color:#fff;text-align:center;z-index:9999';const f=()=>navigator.onLine?b.remove():document.body.append(b);addEventListener('online',f);addEventListener('offline',f);f()})()</script>
+</body></html>

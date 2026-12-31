@@ -36,10 +36,10 @@ const val=(x,[k,l,t])=>{const v=x[k];
   return `<label>${l}<select data-k="${k}">${L.map(([i,n])=>`<option value="${esc(i)}" ${i===(v??'')?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`}
  return `<label>${l}<input data-k="${k}" type="${t==='date'?'date':'text'}" value="${esc(v)}"></label>`};
 const card=(col,x,title,fields,extra='',del=true)=>`<div class="c" data-col="${col}" data-id="${esc(x.id)}"><details><summary>${title}</summary>${extra}${fields.map(f=>val(x,f)).join('')}${fields.length?'<button data-a="save">پاشەکەوتکردن</button>':''}${del?'<button class="red" data-a="del">سڕینەوە</button>':''}</details></div>`;
-const pic=s=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s||'')?`<img src="${s}" alt="" style="width:100%;height:auto">`:'';
+const pic=s=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s||'')?`<img loading="lazy" src="${s}" alt="" style="width:100%;height:auto">`:'';
 const proof=d=>!d?'':`<p>${[d.accept===true?'✅ شۆفێر وەریگرت':d.accept===false?'❌ شۆفێر ڕەتیکردەوە: '+d.reject:'',d.note&&'تێبینی: '+d.note,d.recv&&'وەرگر: '+d.recv,d.paidAmt!==''&&d.paidAmt!=null&&'پارەی وەرگیراو: '+money(d.paidAmt),d.returned&&'گەڕاوە: '+d.returned,d.fail&&'نەگەیشت: '+d.fail].filter(Boolean).map(esc).join('<br>')}</p>${pic(d.photo)}${pic(d.receipt)}${pic(d.sign)}`;
 const orderCard=o=>card('orders',o,`<b>#${esc(o.no)} · ${esc(o.name)}</b> — ${NAMES[o.status]??''} · ${money(o.total)}`,ORDER,`<p>${(o.items||[]).map(i=>esc(i.n)+' × '+esc(i.q)).join('<br>')}<br><small>${new Date(o.ts).toLocaleString('en-GB')}</small></p>${proof(o.drv)}<button data-a="qr">QR ی داواکاری (بۆ چاپ)</button><div data-qr></div>`);
-const productCard=p=>card('products',p,`${safe(p.img)?`<img src="${p.img}" alt=""> `:''}<b>${esc(p.n)}</b> — ${money(p.p)}${p.hidden?' 🙈':''}${p.seller?' · '+esc(p.seller):''}`,PRODUCT);
+const productCard=p=>card('products',p,`${safe(p.img)?`<img loading="lazy" src="${p.img}" alt=""> `:''}<b>${esc(p.n)}</b> — ${money(p.p)}${p.hidden?' 🙈':''}${p.seller?' · '+esc(p.seller):''}`,PRODUCT);
 function view(){
  const q=$('q').value.trim().toLowerCase(),hit=x=>!q||JSON.stringify({...x,img:'',imgs:'',receipt:''}).toLowerCase().includes(q);
  const list=(L,f)=>{const R=L.filter(hit);return (R.slice(0,50).map(f).join('')||'<p>هیچ نییە.</p>')+(R.length>50?`<p>${R.length-50}ی تر هەیە، بگەڕێ.</p>`:'')};
@@ -124,4 +124,5 @@ A.onAuthStateChanged(auth,u=>{
  offs=Object.keys(D).map(c=>F.onSnapshot(c==='orders'?F.query(F.collection(db,c),F.orderBy('ts','desc'),F.limit(500)):F.collection(db,c),
   s=>{D[c]=s.docs.map(d=>({...d.data(),id:d.id}));refresh()},()=>$('v').textContent='ڕێگەت پێنەدراوە: '+c));
 });
-</script></body></html>
+</script><script>(()=>{const b=document.createElement('div');b.setAttribute('role','status');b.textContent='ئینتەرنێت نییە';b.style.cssText='position:fixed;bottom:0;left:0;right:0;padding:8px;background:#b3261e;color:#fff;text-align:center;z-index:9999';const f=()=>navigator.onLine?b.remove():document.body.append(b);addEventListener('online',f);addEventListener('offline',f);f()})()</script>
+</body></html>

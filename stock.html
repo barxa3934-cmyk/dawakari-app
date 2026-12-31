@@ -74,11 +74,11 @@ const btn=(a,label,id='',cls='')=>`<button class="${cls}" data-a="${a}" data-id=
 const inp=(id,ph,type='text',mode='')=>`<input id="${id}" type="${type}" ${mode?`inputmode="${mode}"`:''} placeholder="${ph}" value="${esc(D[id])}">`;
 const nin=(id,ph)=>inp(id,ph,'text','decimal');
 const opt=(id,list,cur)=>`<select id="${id}">${list.map(([k,n])=>`<option value="${esc(k)}" ${k===(D[id]??cur)?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
-const file=(id,label)=>`<label>${label}<input id="${id}" type="file" accept="image/*"></label>${img(D[id])?`<img class="ph" src="${D[id]}" alt="">`:''}`;
+const file=(id,label)=>`<label>${label}<input id="${id}" type="file" accept="image/*"></label>${img(D[id])?`<img loading="lazy" class="ph" src="${D[id]}" alt="">`:''}`;
 const pick=(id)=>opt(id,[['','— کاڵا هەڵبژێرە —'],...[...P].sort((a,b)=>String(a.n).localeCompare(b.n)).map(p=>[p.id,p.n+(has(p)?' ('+p.stock+')':'')])],sel);
 const sec=(title,body,open)=>`<details class="c" data-k="${esc(title)}" ${open?'open':''}><summary>${title}</summary>${body}</details>`;
 const rows=(L,f,empty='هیچ نییە.')=>L.map(f).join('')||`<p class="mu">${empty}</p>`;
-const pline=(p,extra='')=>`<div class="c">${img(p.img)?`<img class="th" src="${p.img}" alt="">`:''}<b>${esc(p.n)}</b><div>${has(p)?'ماوە: '+p.stock:'بێ سنوور'}${p.shelf?' · 🗄️ '+esc(p.shelf):''}${p.cold?' · ❄️':''}</div>${extra}<button class="alt" data-a="open" data-id="${esc(p.id)}">کردنەوە</button></div>`;
+const pline=(p,extra='')=>`<div class="c">${img(p.img)?`<img loading="lazy" class="th" src="${p.img}" alt="">`:''}<b>${esc(p.n)}</b><div>${has(p)?'ماوە: '+p.stock:'بێ سنوور'}${p.shelf?' · 🗄️ '+esc(p.shelf):''}${p.cold?' · ❄️':''}</div>${extra}<button class="alt" data-a="open" data-id="${esc(p.id)}">کردنەوە</button></div>`;
 
 /* ---------- نووسین ---------- */
 const say=x=>{msg=x;status();setTimeout(()=>{if(msg===x){msg='';status()}},4000)};
@@ -127,7 +127,7 @@ function csv(name,rowsIn){const cell=c=>{let s=String(c??'');if(/^[=+\-@]/.test(
 async function labels(p,kind){
  const n=Math.min(100,num(prompt('چەند لەیبڵ؟','8'))||0);if(!n)return;
  let pic='';
- if(kind==='bar'){const code=barsOf(p)[0];if(!code)return say('سەرەتا بارکۆد دروست بکە.');await lib('jsbarcode/3.11.5/JsBarcode.all.min.js');const c=document.createElement('canvas');JsBarcode(c,code,{height:50});pic=`<img src="${c.toDataURL()}">`}
+ if(kind==='bar'){const code=barsOf(p)[0];if(!code)return say('سەرەتا بارکۆد دروست بکە.');await lib('jsbarcode/3.11.5/JsBarcode.all.min.js');const c=document.createElement('canvas');JsBarcode(c,code,{height:50});pic=`<img loading="lazy" src="${c.toDataURL()}">`}
  print(Array(n).fill(`<div class="lb"><b>${esc(p.n)}</b><br>${kind==='price'?`<h2>${money(p.p)}</h2>`:pic}</div>`).join(''));
 }
 async function shelfQR(s){await lib('qrcodejs/1.0.0/qrcode.min.js');const d=document.createElement('div');new QRCode(d,{text:'shelf:'+s,width:220,height:220});setTimeout(()=>print(`<div class="lb"><h1>${esc(s)}</h1>${d.innerHTML}</div>`),200)}
@@ -156,7 +156,7 @@ function home(){
  const last=docs('count')[0],pending=M.filter(m=>m.status==='pending'&&!M.some(x=>x.ref===m.id)),mine=docs('msg').filter(x=>x.to===(boss?'office':'wh')&&Date.now()-x.ts<864e5);
  const task=W.find(x=>x.id==='task_'+dkey(Date.now()))?.done||{},on=docs('shift').find(x=>x.by===me)?.type==='in';
  return `${!last||Date.now()-last.ts>7*864e5?`<div class="c warn">📋 زیاتر لە هەفتەیەکە جەرد نەکراوە.${btn('go','دەستپێکردن','count')}</div>`:''}
- ${boss&&pending.length?`<div class="c warn"><b>چاوەڕێی پەسەندکردن (${pending.length})</b>${pending.map(m=>`<div>${TYPES[m.type]} · ${esc(m.n)} × ${m.q} · ${esc(m.who)} ${esc(m.note)}${img(m.img)?`<br><img class="ph" src="${m.img}" alt="">`:''}<div class="g">${btn('approve','✅ پەسەند',m.id,'ok')}${btn('deny','❌ ڕەت',m.id,'red')}</div></div>`).join('')}</div>`:''}
+ ${boss&&pending.length?`<div class="c warn"><b>چاوەڕێی پەسەندکردن (${pending.length})</b>${pending.map(m=>`<div>${TYPES[m.type]} · ${esc(m.n)} × ${m.q} · ${esc(m.who)} ${esc(m.note)}${img(m.img)?`<br><img loading="lazy" class="ph" src="${m.img}" alt="">`:''}<div class="g">${btn('approve','✅ پەسەند',m.id,'ok')}${btn('deny','❌ ڕەت',m.id,'red')}</div></div>`).join('')}</div>`:''}
  ${mine.length?`<div class="c warn">${mine.slice(0,3).map(x=>`<div>💬 <b>${esc(x.by)}</b>: ${esc(x.text)}</div>`).join('')}</div>`:''}
  <div class="g">${card('جۆری کاڵا',P.length,'')}${card('بەهای کۆگا',money(value),'')}${card('تەواو بووە',a.out[1].length,'out')}${card('کەم ماوە',a.low[1].length,'low')}${card('بەسەرچووە',a.gone[1].length,'gone')}${card('جووڵەی ئەمڕۆ',today.length,'')}</div>
  <div class="g">${btn('scanone','📷 '+t('سکان'),'','ok')}${btn('go','📥 '+t('وەرگرتن'),'move:in','ok')}${btn('go','📤 '+t('دەرکردن'),'move:out')}${btn('go','🔔 '+t('ئاگاداری'),'more:alerts')}</div>
@@ -187,7 +187,7 @@ function newItem(){
 function one(p){
  const s=soldIn(30),left=s[p.id]?Math.floor(qty(p)/perDay(p.id,s))+' ڕۆژ':'—',hist=M.filter(m=>m.pid===p.id).slice(0,30);
  const f=(k,label,type='text')=>`<label>${label}<input id="e_${k}" type="${type}" value="${esc(D['e_'+k]??p[k])}"></label>`;
- return `${btn('back','→ گەڕانەوە','','alt')}<div class="c">${img(p.img)?`<img class="th" src="${p.img}" alt="">`:''}<h3>${esc(p.n)}</h3><div>${has(p)?'ماوە: <b>'+p.stock+'</b>':'بێ سنوور'} · ${money(p.p)}</div>${Object.entries(p.wh||{}).map(([k,v])=>`<div>🏬 ${esc(k)}: ${v}</div>`).join('')}<div class="mu">خەمڵاندنی تەواوبوون: ${left}${boss&&C[p.id]?' · تێچوو: '+money(C[p.id]):''}</div></div>
+ return `${btn('back','→ گەڕانەوە','','alt')}<div class="c">${img(p.img)?`<img loading="lazy" class="th" src="${p.img}" alt="">`:''}<h3>${esc(p.n)}</h3><div>${has(p)?'ماوە: <b>'+p.stock+'</b>':'بێ سنوور'} · ${money(p.p)}</div>${Object.entries(p.wh||{}).map(([k,v])=>`<div>🏬 ${esc(k)}: ${v}</div>`).join('')}<div class="mu">خەمڵاندنی تەواوبوون: ${left}${boss&&C[p.id]?' · تێچوو: '+money(C[p.id]):''}</div></div>
  <div class="g">${btn('go','📥 '+t('وەرگرتن'),'move:in','ok')}${btn('go','📤 '+t('دەرکردن'),'move:out')}</div>
  ${sec('✏️ زانیاری کاڵا',`${boss?f('n','ناو')+f('p','نرخ'):''}${f('c','جۆر')}${f('stock','بڕ (بەتاڵ = بێ سنوور)')}${f('exp','بەرواری بەسەرچوون','date')}${f('shelf','ڕەفە')}${f('low','سنووری کەم')}${f('max','زۆرترین بڕ')}${f('pcs','دانە لە هەر کارتۆنێک')}<label><input type="checkbox" id="e_cold" ${(D.e_cold??p.cold)?'checked':''}> ❄️ ساردکەرەوە</label>${file('e_img','وێنەی نوێ')}${btn('saveitem',t('پاشەکەوتکردن'),p.id,'ok')}${boss?btn('hide',p.hidden?'پیشاندان بۆ کڕیار':'شاردنەوە',p.id,'alt')+btn('del','سڕینەوەی کاڵا',p.id,'red'):''}`,true)}
  ${sec('🏷️ بارکۆد و چاپ',`${barsOf(p).map(b=>`<div>${esc(b)}</div>`).join('')}${inp('addbar','بارکۆدی تر')}<div class="g">${btn('addbar','زیادکردن',p.id)}${btn('scanbar','📷 بە سکان',p.id)}${btn('genbar','دروستکردنی بارکۆد',p.id,'alt')}${btn('lbar','🖨️ لەیبڵی بارکۆد',p.id,'alt')}${btn('lprice','🖨️ لەیبڵی نرخ',p.id,'alt')}${btn('qrs','🖨️ QR ی ڕەفە',p.id,'alt')}</div>`)}
@@ -196,7 +196,7 @@ function one(p){
 
 const mline=m=>{const undone=M.some(x=>x.ref===m.id),can=m.status==='ok'&&!undone&&m.type!=='undo'&&(m.d||m.type==='move')&&(boss||(m.who===me&&Date.now()-m.ts<864e5));
  return `<div class="c"><b>${TYPES[m.type]||''}</b> · ${esc(m.n)} <b>${m.q??''}</b>${m.status==='pending'?' · ⏳ چاوەڕێ':m.status==='no'?' · ❌ ڕەتکرایەوە':''}${undone&&m.status!=='pending'?' · گەڕێنرایەوە':''}
- <div class="mu">${when(m.ts)} · ${esc(m.who)}${m.sup?' · '+esc(m.sup):''}${m.inv?' · پسوولە '+esc(m.inv):''}${m.wh?' · 🏬 '+esc(m.wh):''}${m.note?' · '+esc(m.note):''}</div>${img(m.img)?`<img class="ph" src="${m.img}" alt="">`:''}${can?btn('undo','⤺ گەڕانەوە',m.id,'alt'):''}</div>`};
+ <div class="mu">${when(m.ts)} · ${esc(m.who)}${m.sup?' · '+esc(m.sup):''}${m.inv?' · پسوولە '+esc(m.inv):''}${m.wh?' · 🏬 '+esc(m.wh):''}${m.note?' · '+esc(m.note):''}</div>${img(m.img)?`<img loading="lazy" class="ph" src="${m.img}" alt="">`:''}${can?btn('undo','⤺ گەڕانەوە',m.id,'alt'):''}</div>`};
 
 function movePage(){
  const tab=sub||'in',tabs=[['in','📥 '+t('وەرگرتن')],['out','📤 '+t('دەرکردن')],['transfer','🚚 '+t('گواستنەوە')],['hist','🕘 '+t('مێژوو')]];
@@ -467,4 +467,5 @@ A.onAuthStateChanged(auth,u=>{
  let began=false;$('v').textContent='چاوەڕێ بکە…';
  unS=F.onSnapshot(ref('staff',name),s=>{const r=s.data()?.role;if(['stock','manager'].includes(r)){if(!began){began=true;start(r)}}else if(!s.metadata.fromCache)no()},no);
 });
-</script></body></html>
+</script><script>(()=>{const b=document.createElement('div');b.setAttribute('role','status');b.textContent='ئینتەرنێت نییە';b.style.cssText='position:fixed;bottom:0;left:0;right:0;padding:8px;background:#b3261e;color:#fff;text-align:center;z-index:9999';const f=()=>navigator.onLine?b.remove():document.body.append(b);addEventListener('online',f);addEventListener('offline',f);f()})()</script>
+</body></html>

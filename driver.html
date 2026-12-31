@@ -139,9 +139,9 @@ function card(o){
   <input data-in="paidAmt" inputmode="numeric" placeholder="پارەی وەرگیراو" value="${esc(d.paidAmt)}">
   <input data-change="${o.total}" inputmode="numeric" placeholder="کڕیار چەندی دا؟ (ژمێرەری باقی)"><div data-rest class="mu"></div>
   <input data-in="returned" placeholder="کاڵای گەڕاوە (ناو و ژمارە)" value="${esc(d.returned)}">
-  <label>📷 وێنەی کاڵا لە کاتی گەیاندن<input type="file" accept="image/*" capture="environment" data-file="photo"></label>${media(d.photo)?`<img class="ph" src="${d.photo}" alt="">`:''}
-  <label>🧾 وێنەی پسوولەی FIB / FastPay<input type="file" accept="image/*" data-file="receipt"></label>${media(d.receipt)?`<img class="ph" src="${d.receipt}" alt="">`:''}
-  <div>✍️ واژووی کڕیار</div>${media(d.sign)?`<img class="ph" src="${d.sign}" alt="">`:''}<canvas width="500" height="150" data-sign></canvas>
+  <label>📷 وێنەی کاڵا لە کاتی گەیاندن<input type="file" accept="image/*" capture="environment" data-file="photo"></label>${media(d.photo)?`<img loading="lazy" class="ph" src="${d.photo}" alt="">`:''}
+  <label>🧾 وێنەی پسوولەی FIB / FastPay<input type="file" accept="image/*" data-file="receipt"></label>${media(d.receipt)?`<img loading="lazy" class="ph" src="${d.receipt}" alt="">`:''}
+  <div>✍️ واژووی کڕیار</div>${media(d.sign)?`<img loading="lazy" class="ph" src="${d.sign}" alt="">`:''}<canvas width="500" height="150" data-sign></canvas>
   <div class="g">${btn('sign','💾 واژوو',o.id,'alt')}${btn('clear','🗑️ سڕینەوە','','alt')}</div>
   ${btn('proof','💾 '+t('پاشەکەوتکردن'),o.id)}${btn('scan','📷 سکانی QR ی داواکاری',o.id,'alt')}
   ${btn('fail','❌ نەگەیشت — هۆکار',o.id,'red')}${d.fail?`<div>هۆکار: ${esc(d.fail)}</div>`:''}
@@ -189,7 +189,7 @@ function chat(){
  return `${S.phone?`<a class="b" href="tel:${esc(S.phone)}">📞 پەیوەندی بە بەڕێوەبەرەوە</a>`:''}
  <textarea id="chat" placeholder="نامە بۆ ئۆفیس"></textarea><div class="g">${btn('send',t('ناردن'))}${btn('voice',rec?'⏹️ وەستان و ناردن':'🎤 دەنگ','',rec?'red':'alt')}</div>
  <details data-k="rep"><summary>📝 ڕاپۆرتی ڕووداو / ڕێگا / ئۆتۆمبێل</summary><select id="rtype"><option value="accident">ڕووداو</option><option value="road">ڕێگای داخراو (بۆ هەموو شۆفێران)</option><option value="vehicle">تێکچوونی ئۆتۆمبێل</option></select><textarea id="rtext" placeholder="وردەکاری"></textarea><input id="rphoto" type="file" accept="image/*">${btn('report',t('ناردن'))}</details>
- ${L.map(r=>`<div class="c${r.from==='d'&&r.driver===me?' s3':''}"><b>${TYPES[r.type]}${r.from==='o'?' — ئۆفیس':''}</b> ${esc(r.text)}${media(r.img)?`<img class="ph" src="${r.img}" alt="">`:''}${media(r.audio)?`<audio controls src="${r.audio}" style="width:100%"></audio>`:''}<div class="mu">${when(r.ts)}</div></div>`).join('')}`;
+ ${L.map(r=>`<div class="c${r.from==='d'&&r.driver===me?' s3':''}"><b>${TYPES[r.type]}${r.from==='o'?' — ئۆفیس':''}</b> ${esc(r.text)}${media(r.img)?`<img loading="lazy" class="ph" src="${r.img}" alt="">`:''}${media(r.audio)?`<audio controls src="${r.audio}" style="width:100%"></audio>`:''}<div class="mu">${when(r.ts)}</div></div>`).join('')}`;
 }
 function more(){
  const soon=d=>d&&new Date(d)-Date.now()<14*864e5;
@@ -363,4 +363,5 @@ A.onAuthStateChanged(auth,u=>{
   else if(!s.metadata.fromCache)no();
  },no);
 });
-</script></body></html>
+</script><script>(()=>{const b=document.createElement('div');b.setAttribute('role','status');b.textContent='ئینتەرنێت نییە';b.style.cssText='position:fixed;bottom:0;left:0;right:0;padding:8px;background:#b3261e;color:#fff;text-align:center;z-index:9999';const f=()=>navigator.onLine?b.remove():document.body.append(b);addEventListener('online',f);addEventListener('offline',f);f()})()</script>
+</body></html>
