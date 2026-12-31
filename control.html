@@ -24,24 +24,36 @@ const money=x=>(Number(x)||0).toLocaleString('en')+' د.ع';
 const safe=i=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(i||'');
 const NAMES={0:'نوێ',1:'ئامادەکردن',2:'لە ڕێگایە',3:'گەیەندرا','-1':'هەڵوەشێنرایەوە','-2':'ڕەتکرایەوە','-3':'گەڕێنرایەوە'};
 const ROLES={manager:'بەڕێوەبەری لق',orders:'کارمەندی داواکاری',driver:'شۆفێر',cashier:'کاشێر',stock:'کۆگا',seller:'فرۆشیار',none:'ناچالاک'};
-const TABS={orders:'داواکاری',products:'کاڵا / کۆگا',drivers:'شۆفێر',pos:'کاشێر',sellers:'فرۆشیار',customers:'کڕیار',staff:'ستاف',messages:'نامە',reviews:'هەڵسەنگاندن'};
+const TABS={orders:'داواکاری',products:'کاڵا / کۆگا',drivers:'شۆفێر',pos:'کاشێر',sellers:'فرۆشیار',customers:'کڕیار',staff:'ستاف',messages:'نامە',reviews:'هەڵسەنگاندن',reports:'ئۆفیسی شۆفێر'};
 /* [ناوی خانە، ناونیشان، جۆر] */
 const PRODUCT=[['n','ناو'],['p','نرخ','num'],['stock','ژمارە لە کۆگا (بەتاڵ = بێ سنوور)','stock'],['desc','وەسف'],['c','جۆر'],['bar','بارکۆد'],['exp','بەسەرچوون','date'],['hidden','شاراوە','bool']];
-const ORDER=[['name','ناو'],['phone','مۆبایل'],['city','شار'],['place','ناونیشان'],['total','کۆی گشتی','num'],['driver','شۆفێر','driver'],['paid','پارە دراوە','bool'],['settled','تەسفیە کراوە','bool']];
-let D={orders:[],products:[],customers:[],accounts:[],staff:[],messages:[],reviews:[],blocked:[]},tab='orders',offs=[];
+const ORDER=[['name','ناو'],['phone','مۆبایل'],['city','شار'],['place','ناونیشان'],['total','کۆی گشتی','num'],['driver','شۆفێر','driver'],['paid','پارە دراوە','bool'],['urgent','بەپەلە','bool'],['fragile','ناسک','bool'],['temp','سارد / گەرم'],['phone2','ژمارەی دووەم'],['code','کۆدی وەرگرتن (٤ ژمارە)'],['settled','تەسفیە کراوە','bool']];
+let D={orders:[],products:[],customers:[],accounts:[],staff:[],messages:[],reviews:[],blocked:[],reports:[],drivers:[]},tab='orders',offs=[];
 const val=(x,[k,l,t])=>{const v=x[k];
  if(t==='bool')return `<label>${l}<select data-k="${k}"><option value="0">نەخێر</option><option value="1" ${v?'selected':''}>بەڵێ</option></select></label>`;
  if(t==='driver'||t==='role'){const L=t==='role'?Object.entries(ROLES):[['','—'],...D.staff.filter(s=>s.role==='driver').map(s=>[s.id,s.name])];
   return `<label>${l}<select data-k="${k}">${L.map(([i,n])=>`<option value="${esc(i)}" ${i===(v??'')?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`}
  return `<label>${l}<input data-k="${k}" type="${t==='date'?'date':'text'}" value="${esc(v)}"></label>`};
 const card=(col,x,title,fields,extra='',del=true)=>`<div class="c" data-col="${col}" data-id="${esc(x.id)}"><details><summary>${title}</summary>${extra}${fields.map(f=>val(x,f)).join('')}${fields.length?'<button data-a="save">پاشەکەوتکردن</button>':''}${del?'<button class="red" data-a="del">سڕینەوە</button>':''}</details></div>`;
-const orderCard=o=>card('orders',o,`<b>#${esc(o.no)} · ${esc(o.name)}</b> — ${NAMES[o.status]??''} · ${money(o.total)}`,ORDER,`<p>${(o.items||[]).map(i=>esc(i.n)+' × '+esc(i.q)).join('<br>')}<br><small>${new Date(o.ts).toLocaleString('en-GB')}</small></p>`);
+const pic=s=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s||'')?`<img src="${s}" alt="" style="width:100%;height:auto">`:'';
+const proof=d=>!d?'':`<p>${[d.accept===true?'✅ شۆفێر وەریگرت':d.accept===false?'❌ شۆفێر ڕەتیکردەوە: '+d.reject:'',d.note&&'تێبینی: '+d.note,d.recv&&'وەرگر: '+d.recv,d.paidAmt!==''&&d.paidAmt!=null&&'پارەی وەرگیراو: '+money(d.paidAmt),d.returned&&'گەڕاوە: '+d.returned,d.fail&&'نەگەیشت: '+d.fail].filter(Boolean).map(esc).join('<br>')}</p>${pic(d.photo)}${pic(d.receipt)}${pic(d.sign)}`;
+const orderCard=o=>card('orders',o,`<b>#${esc(o.no)} · ${esc(o.name)}</b> — ${NAMES[o.status]??''} · ${money(o.total)}`,ORDER,`<p>${(o.items||[]).map(i=>esc(i.n)+' × '+esc(i.q)).join('<br>')}<br><small>${new Date(o.ts).toLocaleString('en-GB')}</small></p>${proof(o.drv)}<button data-a="qr">QR ی داواکاری (بۆ چاپ)</button><div data-qr></div>`);
 const productCard=p=>card('products',p,`${safe(p.img)?`<img src="${p.img}" alt=""> `:''}<b>${esc(p.n)}</b> — ${money(p.p)}${p.hidden?' 🙈':''}${p.seller?' · '+esc(p.seller):''}`,PRODUCT);
 function view(){
  const q=$('q').value.trim().toLowerCase(),hit=x=>!q||JSON.stringify({...x,img:'',imgs:'',receipt:''}).toLowerCase().includes(q);
  const list=(L,f)=>{const R=L.filter(hit);return (R.slice(0,50).map(f).join('')||'<p>هیچ نییە.</p>')+(R.length>50?`<p>${R.length-50}ی تر هەیە، بگەڕێ.</p>`:'')};
  const O=D.orders;
  if(tab==='orders')return list(O,orderCard);
+ if(tab==='reports'){
+  const drivers=D.staff.filter(s=>s.role==='driver'),m=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime();
+  const rank=drivers.map(s=>{const L=O.filter(o=>o.driver===s.id&&o.status===3&&(o.doneAt||o.ts)>=m),r=L.filter(o=>o.drate);return{s,n:L.length,r:r.length?(r.reduce((a,o)=>a+o.drate,0)/r.length).toFixed(1):'—'}}).sort((a,b)=>b.n-a.n);
+  const name=id=>id==='all'?'هەمووان':drivers.find(s=>s.id===id)?.name||id;
+  const TYPE={chat:'💬',ann:'📢',sos:'🆘 فریاکەوتن',accident:'💥 ڕووداو',road:'🚧 ڕێگا',vehicle:'🔧 ئۆتۆمبێل',leave:'🏖️ مۆڵەت',settle:'📨 تەسفیە',fuel:'⛽ بەنزین',shiftStart:'▶️ دەستپێکی دەوام',shiftEnd:'⏹️ کۆتایی دەوام'};
+  return '<h3>شۆفێری مانگ</h3>'+rank.map((x,i)=>`<div>${i?'':'🏆 '}${esc(x.s.name)} — ${x.n} گەیاندن · ⭐ ${x.r}</div>`).join('')
+  +`<div class="c"><b>نامە بۆ شۆفێر</b><select id="to"><option value="all">هەموو شۆفێران</option>${drivers.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select><textarea id="ann"></textarea><button data-a="ann">ناردن</button></div>`
+  +drivers.map(s=>{const d=D.drivers.find(x=>x.id===s.id)||{};return `<div class="c" data-col="drivers" data-id="${esc(s.id)}"><details><summary>${d.on?(d.avail===false?'⏸️':'🟢'):'⚪'} ${esc(s.name)}</summary><p>${esc(d.car)} ${esc(d.plate)}</p>${/^https:\/\/maps\.google\.com\/\?q=-?[\d.]+,-?[\d.]+$/.test(d.loc||'')?`<a href="${d.loc}" target="_blank" rel="noopener">📍 دوایین شوێن</a>`:''}${val(d,['schedule','خشتەی دەوام'])}<button data-a="save">پاشەکەوتکردن</button></details></div>`}).join('')
+  +list([...D.reports].sort((a,b)=>b.ts-a.ts),r=>card('reports',r,`${TYPE[r.type]||''} <b>${esc(name(r.by||r.driver))}</b>${r.from==='o'?' ← ئۆفیس':''}: ${esc(r.text||(r.amount?money(r.amount):''))}`,[],`<small>${new Date(r.ts).toLocaleString('en-GB')}</small>${pic(r.img)}${/^data:audio\/(webm|mp4|ogg)(;codecs=[\w.]+)?;base64,[A-Za-z0-9+\/=]+$/.test(r.audio||'')?`<audio controls src="${r.audio}" style="width:100%"></audio>`:''}`));
+ }
  if(tab==='products')return list(D.products,productCard);
  if(tab==='sellers')return list(D.products.filter(p=>p.ownerUid),productCard);
  if(tab==='pos'){const L=O.filter(o=>o.name==='فرۆشی ناو دوکان'),t=new Date().setHours(0,0,0,0);return `<h3>فرۆشی ئەمڕۆی دوکان: ${money(L.filter(o=>o.ts>=t).reduce((s,o)=>s+(Number(o.total)||0),0))}</h3>`+list(L,orderCard)}
@@ -70,12 +82,16 @@ document.onclick=async e=>{
   if(b.id==='in')return await A.signInWithEmailAndPassword(auth,$('u').value.trim().toLowerCase()+'@dawakari.app',$('p').value);
   if(b.id==='out')return await A.signOut(auth);
   if(b.dataset.tab){tab=b.dataset.tab;dirty=false;$('q').value='';return draw()}
+  if(b.dataset.a==='ann'){const text=$('ann').value.trim(),to=$('to').value;if(text){await F.addDoc(F.collection(db,'reports'),{driver:to,from:'o',type:to==='all'?'ann':'chat',text,ts:Date.now()});$('ann').value='';dirty=false;b.textContent='نێردرا ✅'}return}
+  if(b.dataset.a==='qr'){const o=D.orders.find(y=>y.id===b.closest('[data-col]').dataset.id),el=b.nextElementSibling;
+   if(!window.QRCode)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=ok;s.onerror=no;document.head.append(s)});
+   el.innerHTML='';el.style.cssText='background:#fff;padding:12px';new QRCode(el,{text:o.no,width:180,height:180});return}
   const c=b.closest('[data-col]'),col=c.dataset.col,id=c.dataset.id,x=D[col].find(y=>y.id===id)||{},ref=F.doc(db,col,id);
   b.disabled=true;
   if(b.dataset.a==='save'){
    const u={};
    for(const el of c.querySelectorAll('[data-k]')){
-    const k=el.dataset.k,bool=el.querySelector?.('option[value="1"]')&&['hidden','paid','settled'].includes(k);
+    const k=el.dataset.k,bool=el.querySelector?.('option[value="1"]')&&['hidden','paid','settled','urgent','fragile'].includes(k);
     let v=el.value;const old=bool?(x[k]?'1':'0'):String(x[k]??'');
     if(v===old)continue;
     if(bool)v=v==='1';
