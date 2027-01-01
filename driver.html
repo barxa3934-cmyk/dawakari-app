@@ -244,6 +244,7 @@ function push(){
  sent=Date.now();const dloc=`https://maps.google.com/?q=${here}`;
  open().filter(o=>o.status===2).forEach(o=>bg(F.updateDoc(ref('orders',o.id),{dloc})));
  bg(saveMe({loc:dloc,seen:Date.now()}));
+ open().filter(o=>o.status===2&&!o.drv?.near&&xy(o)&&km(here,xy(o))<.08).forEach(o=>bg(patch(o.id,{near:Date.now()})));
 }
 /* لە کاتی گەیاندن یان دەوام شوێن خۆکارانە کار دەکات */
 let autoWake=false,was=false;

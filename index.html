@@ -304,6 +304,23 @@ function fly(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;c
 let installEv;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 const $=id=>document.getElementById(id);
+/* کاتێک شۆفێر دەگاتە لای کڕیار: «گەیشتە دەستت؟» */
+function askGot(F,db,L){
+ const o=L.find(o=>o.got===undefined&&(o.status===2||o.status===3)&&Date.now()-(o.doneAt||o.drv?.near||0)<864e5);
+ let box=$('gotbox');
+ if(!o){box?.remove();return}
+ if(box?.dataset.id===o.id)return;
+ box?.remove();box=document.createElement('div');box.id='gotbox';box.dataset.id=o.id;box.setAttribute('role','alertdialog');
+ box.style.cssText='position:fixed;left:12px;right:12px;bottom:90px;z-index:9998;background:#fff;color:#17202e;border:2px solid #178a4a;border-radius:16px;padding:14px;text-align:center;box-shadow:0 8px 30px #0005';
+ const p=document.createElement('p');p.textContent=`داواکاری #${o.no}: کاڵاکە گەیشتە دەستت؟ بە پشتڕاستکردنەوە ١٠ دینار دەچێتە جزدانەکەت.`;box.append(p);
+ for(const [yes,label,bg] of [[true,'✅ گەیشت','#178a4a'],[false,'❌ نەگەیشت','#b3261e']]){
+  const b=document.createElement('button');b.textContent=label;b.style.cssText=`margin:4px;padding:10px 18px;border:0;border-radius:10px;color:#fff;background:${bg};font:inherit`;
+  b.onclick=async e=>{e.stopPropagation();b.disabled=true;
+   try{await F.updateDoc(F.doc(db,'orders',o.id),{got:yes,gotAt:Date.now()});box.remove()}catch(err){console.error(err);b.disabled=false;p.textContent='نەنێردرا. ئینتەرنێت بپشکنە و دووبارە دابگرە.'}};
+  box.append(b);
+ }
+ document.body.append(box);navigator.vibrate?.(300);
+}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const latin=s=>String(s??'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776);
 const num=s=>Number(latin(s).replace(/[,،\s]/g,'').replace('٫','.'))||0;
@@ -377,6 +394,7 @@ async function fireStore(){
    const col=F.collection(db,'orders');
   if(!adm)F.onSnapshot(F.query(F.collection(db,'follows'),F.where('uid','==',u.uid)),s=>{FL=s.docs.map(d=>d.data().shop);refresh()},()=>{});
   offOrders=F.onSnapshot(adm?col:F.query(col,F.where('uid','==',u.uid)),s=>{
+    if(!adm)askGot(F,db,s.docs.map(d=>({...d.data(),id:d.id})));
    const fresh=adm&&O.length&&s.docChanges().some(c=>c.type==='added');
    O=s.docs.map(d=>({...d.data(),id:d.id}));
    if(fresh){msg='🔔 داواکاری نوێ هات!';notify('داواکاری نوێ هات');navigator.vibrate?.(300)}
