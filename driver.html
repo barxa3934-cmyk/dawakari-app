@@ -234,10 +234,29 @@ function track(on){
   here=[+c.latitude.toFixed(6),+c.longitude.toFixed(6)];
   if(prev){const d=km(prev,here);if(d>.05&&d<2){const k=day(Date.now()),x={...(D.km||{})};x[k]=(x[k]||0)+d;D.km=x;bg(saveMe({km:{[k]:x[k]}}));prev=here}else if(d>=2)prev=here}else prev=here;
   if((c.speed||0)*3.6>100&&Date.now()-fast>6e4){fast=Date.now();alarm('خێراییت زۆرە!');toast('⚠️ خێراییت زۆرە، هێواش بکەرەوە')}
-  if(Date.now()-sent>3e4){sent=Date.now();const dloc=`https://maps.google.com/?q=${here}`;open().filter(o=>o.status===2).forEach(o=>bg(F.updateDoc(ref('orders',o.id),{dloc})));bg(saveMe({loc:dloc,seen:Date.now()}))}
+  push();
   if(!weather)getWeather();
- },()=>{},{enableHighAccuracy:true,maximumAge:10000});
+ },e=>{if(e.code===1)alert('شوێن ڕێگەی پێنەدراوە. لە ڕێکخستنی مۆبایل ڕێگە بە Location بدە.')},{enableHighAccuracy:true,maximumAge:5000});
 }
+const delivering=()=>orders.some(o=>o.status===2);
+function push(){
+ if(!here||AS||Date.now()-sent<(delivering()?1e4:3e4))return;
+ sent=Date.now();const dloc=`https://maps.google.com/?q=${here}`;
+ open().filter(o=>o.status===2).forEach(o=>bg(F.updateDoc(ref('orders',o.id),{dloc})));
+ bg(saveMe({loc:dloc,seen:Date.now()}));
+}
+/* لە کاتی گەیاندن یان دەوام شوێن خۆکارانە کار دەکات */
+let autoWake=false,was=false;
+async function sync(){
+ if(AS)return;
+ const go=delivering(),need=go||!!D.on;
+ if(need&&watch==null)track(true);else if(!need&&watch!=null)track(false);
+ if(go&&!was){sent=0;push()}
+ was=go;
+ if(go&&!wake&&navigator.wakeLock){const w=await navigator.wakeLock.request('screen').catch(()=>null);if(w){if(wake||!delivering())w.release();else{wake=w;autoWake=true}}}
+ else if(!go&&autoWake){autoWake=false;const w=wake;wake=null;w?.release()}
+}
+setInterval(()=>{if(me&&watch!=null)push()},1e4);
 async function getWeather(){weather=' ';try{const j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${here[0]}&longitude=${here[1]}&current=temperature_2m,precipitation,wind_speed_10m`)).json(),c=j.current;weather=`· 🌡️ ${Math.round(c.temperature_2m)}°${c.precipitation>0?' 🌧️ باران، وریابە':''}${c.wind_speed_10m>40?' 💨 ڕەشەبا':''}`;status()}catch{}}
 
 async function shrink(file){const i=await createImageBitmap(file),k=Math.min(1,600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}
@@ -278,7 +297,7 @@ async function act(a,id,b){
  else if(a==='saveloc'){if(!here)return toast('شوێنەکەت هێشتا وەرنەگیراوە. دەوام دەستپێبکە.');bg(patch(id,{loc:`https://maps.google.com/?q=${here}`}));toast('شوێن پاشەکەوت کرا ✅')}
  else if(a==='speak'){const u=new SpeechSynthesisUtterance(`${o.city}، ${o.area||''}، ${o.place}`);u.lang='ar-IQ';speechSynthesis.cancel();speechSynthesis.speak(u)}
  else if(a==='scan'){const f=document.createElement('input');f.type='file';f.accept='image/*';f.capture='environment';f.onchange=async()=>{try{if(!window.Html5Qrcode)await lib('https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js');const r=await new Html5Qrcode('box').scanFile(f.files[0],false);if(r===o.no){bg(patch(id,{scanned:Date.now()}));alert('✅ هەمان داواکارییە')}else alert('❌ ئەمە داواکارییەکی ترە: '+r)}catch{alert('QR نەخوێندرایەوە.')}};f.click()}
- else if(a==='shift'){const on=!D.on;if(!on&&!confirm('کۆتایی دەوام؟'))return;D.on=on;bg(saveMe({on,avail:on,seen:Date.now()}));bg(report(on?'shiftStart':'shiftEnd'));last=Date.now();track(on)}
+ else if(a==='shift'){const on=!D.on;if(!on&&!confirm('کۆتایی دەوام؟'))return;D.on=on;bg(saveMe({on,avail:on,seen:Date.now()}));bg(report(on?'shiftStart':'shiftEnd'));last=Date.now();sync()}
  else if(a==='avail'){bg(saveMe({avail:D.avail===false}))}
  else if(a==='sos'){if(!confirm('🆘 ئاگاداری فریاکەوتن بنێرم؟'))return;bg(report('sos',{text:'فریاکەوتن! '+(here?`https://maps.google.com/?q=${here}`:'')}));alert('نێردرا. ئەگەر مەترسی لەسەر ژیان هەیە، ڕاستەوخۆ پەیوەندی بە ١٢٢ (فریاکەوتنی پزیشکی) یان ١٠٤ (پۆلیس) بکە.')}
  else if(a==='settle'){bg(report('settle',{text:'داوای تەسفیەم هەیە'}));toast('داواکە نێردرا ✅')}
@@ -332,7 +351,7 @@ setInterval(()=>{if(!me)return;
  if(tab==='jobs')draw()},60000);
 
 const start=u=>{
- offs.forEach(f=>f());offs=[];orders=[];R=[];D={};me='';seen=null;track(false);$('nav').hidden=true;$('bar').innerHTML='';clearTimeout(pend?.id);
+ offs.forEach(f=>f());offs=[];orders=[];R=[];D={};me='';seen=null;track(false);was=false;if(autoWake){wake?.release();wake=null;autoWake=false}$('nav').hidden=true;$('bar').innerHTML='';clearTimeout(pend?.id);
  if(!u){$('st').textContent='';if(EMB){v.innerHTML='<p>چاوەڕێ بکە…</p>';return}v.innerHTML=`<h2>چوونەژوورەوەی شۆفێر</h2><input id="u" placeholder="ناوی بەکارهێنەر"><input id="p" type="password" placeholder="وشەی نهێنی">${btn('in','چوونەژوورەوە')}`;return}
  me=EMB?AS:u.email.split('@')[0];
  if(!me){v.innerHTML='<p>سەرەتا لە «هەژمار» شۆفێرێک دروست بکە.</p>';return}
@@ -340,9 +359,9 @@ const start=u=>{
  const docs=s=>s.docs.map(d=>({...d.data(),id:d.id}));
  let annSeen=null;
  offs=[
-  F.onSnapshot(F.query(col('orders'),F.where('driver','==',me)),s=>{orders=docs(s);const ids=open().map(o=>o.id);if(seen&&ids.some(i=>!seen.has(i)))alarm('داواکاریی نوێت هەیە');seen=new Set(ids);draw()},no),
+  F.onSnapshot(F.query(col('orders'),F.where('driver','==',me)),s=>{orders=docs(s);const ids=open().map(o=>o.id);if(seen&&ids.some(i=>!seen.has(i)))alarm('داواکاریی نوێت هەیە');seen=new Set(ids);sync();draw()},no),
   F.onSnapshot(F.query(col('reports'),F.where('driver','in',[me,'all'])),s=>{R=docs(s);const n=R.filter(r=>r.from==='o').length;if(annSeen!=null&&n>annSeen)alarm('نامەی نوێ لە ئۆفیسەوە');annSeen=n;draw()},no),
-  F.onSnapshot(ref('drivers',me),s=>{D=s.data()||{};if(D.on&&watch==null)track(true);draw()},no),
+  F.onSnapshot(ref('drivers',me),s=>{D=s.data()||{};sync();draw()},no),
   F.onSnapshot(ref('staff',me),s=>{ME=s.data()||{};draw()},no),
   F.onSnapshot(ref('settings','app'),s=>{S=s.data()||{};draw()},no)];
  draw();lock();
