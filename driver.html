@@ -260,6 +260,54 @@ async function sync(){
 setInterval(()=>{if(me&&watch!=null)push()},1e4);
 async function getWeather(){weather=' ';try{const j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${here[0]}&longitude=${here[1]}&current=temperature_2m,precipitation,wind_speed_10m`)).json(),c=j.current;weather=`· 🌡️ ${Math.round(c.temperature_2m)}°${c.precipitation>0?' 🌧️ باران، وریابە':''}${c.wind_speed_10m>40?' 💨 ڕەشەبا':''}`;status()}catch{}}
 
+/* کامێرای ڕاستەوخۆ: تەنها بە ڕەزامەندی شۆفێر، بەبێ دەنگ */
+const RTC={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
+const gathered=p=>new Promise(ok=>{if(p.iceGatheringState==='complete')return ok();setTimeout(ok,3000);p.addEventListener('icegatheringstatechange',()=>p.iceGatheringState==='complete'&&ok())});
+let pc=null,stream=null,camReq=0,camBox=null,camTimer=0;
+const camSave=x=>bg(F.setDoc(ref('drivers',me),{cam:x},{mergeFields:['cam']}));
+function camStop(tell){
+ clearTimeout(camTimer);stream?.getTracks().forEach(x=>x.stop());pc?.close();stream=pc=null;camBox?.remove();camBox=null;
+ if(tell&&me&&camReq)camSave({req:camReq,state:'off'});
+}
+function camUI(text,buttons){
+ camBox?.remove();camBox=document.createElement('div');
+ camBox.style.cssText='position:fixed;top:8px;left:8px;right:8px;z-index:9999;background:#b3261e;color:#fff;border-radius:14px;padding:12px;text-align:center';
+ camBox.append(text);
+ for(const [label,fn] of buttons){const b=document.createElement('button');b.textContent=label;b.style.cssText='background:#fff;color:#17202e';b.onclick=e=>{e.stopPropagation();fn()};camBox.append(b)}
+ document.body.append(camBox);
+}
+async function camStart(){
+ camUI('کامێرا دەکرێتەوە…',[['وەستاندن',()=>camStop(true)]]);
+ const req=camReq;
+ try{
+  const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:640}},audio:true});
+  if(req!==camReq||!camBox){s.getTracks().forEach(x=>x.stop());return}
+  stream=s;const p=pc=new RTCPeerConnection(RTC);s.getTracks().forEach(x=>p.addTrack(x,s));
+  await p.setLocalDescription(await p.createOffer());await gathered(p);
+  if(pc!==p)return;
+  camSave({req,state:'offer',sdp:p.localDescription.sdp});
+  camUI('🔴 بەڕێوەبەر کامێراکەت دەبینێت',[['وەستاندن',()=>camStop(true)]]);
+  camTimer=setTimeout(()=>camStop(true),3e5);
+ }catch(e){console.error(e);camStop(true);alert('کامێرا نەکرایەوە. ڕێگە بە Camera بدە.')}
+}
+let camOrder=null;
+function goLive(o){
+ if(AS||camBox||stream)return;
+ camReq=Date.now();camOrder=o.id;
+ camUI(`داواکاری #${o.no}: ڕێگە بە بەڕێوەبەر بدەیت کامێرا و دەنگت لە ئێستاوە بە ڕاستەوخۆ ببینێت/ببیستێت؟`,
+  [['✅ ڕازیم',camStart],['❌ نا',()=>{camBox.remove();camBox=null}]]);
+}
+function camWatch(c){
+ if(AS)return;
+ if(pc&&c?.state==='answer'&&c.req===camReq&&!pc.remoteDescription)pc.setRemoteDescription({type:'answer',sdp:c.sdp}).catch(console.error);
+}
+function camCheckOrder(){
+ if(!stream||!camOrder)return;
+ const o=orders.find(x=>x.id===camOrder);
+ if(!o||o.status===3||o.status<0)camStop(true);
+}
+addEventListener('visibilitychange',()=>{if(document.hidden&&stream)camStop(true)});
+
 async function shrink(file){const i=await createImageBitmap(file),k=Math.min(1,600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}
 const lib=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.append(s)});
 
@@ -281,7 +329,7 @@ async function act(a,id,b){
  if(a==='undo'){clearTimeout(pend?.id);pend=null;$('bar').innerHTML='';return}
  if(a==='accept'){bg(patch(id,{accept:true}))}
  else if(a==='reject'){const why=prompt('هۆکاری ڕەتکردنەوە:');if(why){bg(patch(id,{accept:false,reject:why}));bg(report('chat',{text:`#${o.no} ڕەتمکردەوە: ${why}`}))}}
- else if(a==='go'){later('کەوتمە ڕێ #'+o.no,()=>setStatus(id,2))}
+ else if(a==='go'){later('کەوتمە ڕێ #'+o.no,()=>setStatus(id,2).then(()=>goLive(o)))}
  else if(a==='done'){
   if(o.code&&latin(inp('code'))!==String(o.code))return alert('کۆدی کڕیار هەڵەیە یان نەنووسراوە (بەشی «سەلماندن و پارە»).');
   if(!confirm(`دڵنیایت داواکاریی #${o.no} گەیشت؟ پارە: ${money(o.total)}`))return;
@@ -352,7 +400,7 @@ setInterval(()=>{if(!me)return;
  if(tab==='jobs')draw()},60000);
 
 const start=u=>{
- offs.forEach(f=>f());offs=[];orders=[];R=[];D={};me='';seen=null;track(false);was=false;if(autoWake){wake?.release();wake=null;autoWake=false}$('nav').hidden=true;$('bar').innerHTML='';clearTimeout(pend?.id);
+ offs.forEach(f=>f());offs=[];orders=[];R=[];D={};me='';seen=null;track(false);camStop(false);camOrder=null;was=false;if(autoWake){wake?.release();wake=null;autoWake=false}$('nav').hidden=true;$('bar').innerHTML='';clearTimeout(pend?.id);
  if(!u){$('st').textContent='';if(EMB){v.innerHTML='<p>چاوەڕێ بکە…</p>';return}v.innerHTML=`<h2>چوونەژوورەوەی شۆفێر</h2><input id="u" placeholder="ناوی بەکارهێنەر"><input id="p" type="password" placeholder="وشەی نهێنی">${btn('in','چوونەژوورەوە')}`;return}
  me=EMB?AS:u.email.split('@')[0];
  if(!me){v.innerHTML='<p>سەرەتا لە «هەژمار» شۆفێرێک دروست بکە.</p>';return}
@@ -360,9 +408,9 @@ const start=u=>{
  const docs=s=>s.docs.map(d=>({...d.data(),id:d.id}));
  let annSeen=null;
  offs=[
-  F.onSnapshot(F.query(col('orders'),F.where('driver','==',me)),s=>{orders=docs(s);const ids=open().map(o=>o.id);if(seen&&ids.some(i=>!seen.has(i)))alarm('داواکاریی نوێت هەیە');seen=new Set(ids);sync();draw()},no),
+  F.onSnapshot(F.query(col('orders'),F.where('driver','==',me)),s=>{orders=docs(s);const ids=open().map(o=>o.id);if(seen&&ids.some(i=>!seen.has(i)))alarm('داواکاریی نوێت هەیە');seen=new Set(ids);sync();camCheckOrder();draw()},no),
   F.onSnapshot(F.query(col('reports'),F.where('driver','in',[me,'all'])),s=>{R=docs(s);const n=R.filter(r=>r.from==='o').length;if(annSeen!=null&&n>annSeen)alarm('نامەی نوێ لە ئۆفیسەوە');annSeen=n;draw()},no),
-  F.onSnapshot(ref('drivers',me),s=>{D=s.data()||{};sync();draw()},no),
+  F.onSnapshot(ref('drivers',me),s=>{D=s.data()||{};sync();camWatch(D.cam);draw()},no),
   F.onSnapshot(ref('staff',me),s=>{ME=s.data()||{};draw()},no),
   F.onSnapshot(ref('settings','app'),s=>{S=s.data()||{};draw()},no)];
  draw();lock();

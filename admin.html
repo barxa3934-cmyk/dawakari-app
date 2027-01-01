@@ -28,7 +28,7 @@ nav button.on,.f button.on{background:#2f6fe4;color:#fff}.f{display:flex;gap:6px
 <div class="r"><h2>بەڕێوەبەر</h2><button id="out" class="no" style="width:auto">دەرچوون</button></div>
 <div id="alerts"></div><div id="stats" class="g"></div>
 <section id="t-orders"><div class="f"><button data-f="open" class="on">چالاک</button><button data-f="done">گەیەندرا</button><button data-f="all">هەموو</button></div><div id="v">چاوەڕێ بکە…</div></section>
-<section id="t-map" hidden><div id="mapinfo" class="mu"></div><div id="map" style="height:65vh;border-radius:14px;margin-top:8px;direction:ltr"></div></section>
+<section id="t-map" hidden><div id="cams"></div><div id="mapinfo" class="mu"></div><div id="map" style="height:65vh;border-radius:14px;margin-top:8px;direction:ltr"></div></section>
 <section id="t-prods" hidden><div id="w"></div></section>
 <section id="t-acc" hidden><div class="c"><b>هەژماری نوێ</b><input id="an" placeholder="ناو"><input id="au" placeholder="ناوی بەکارهێنەر (ئینگلیزی)"><input id="ap" type="password" placeholder="وشەی نهێنی (لانیکەم ٨)"><select id="ar"></select><button id="make">دروستکردنی هەژمار</button></div><div id="list"></div></section>
 <section id="t-apps" hidden><h3>هەموو ئەپەکان</h3><div id="apps" class="apps"></div></section>
@@ -79,7 +79,7 @@ const day=t=>new Date(t).toLocaleDateString('en-CA');
 let view='open';
 const safe=i=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(i||'');
 function draw(){
- drawMap();bonus();
+ drawMap();bonus();camButtons();
  const done=O.filter(o=>o.status===3&&day(o.doneAt||o.ts)===day(Date.now()));
  $('stats').innerHTML=[[money(done.reduce((s,o)=>s+(Number(o.total)||0),0)),'فرۆشی ئەمڕۆ'],[O.filter(o=>o.status===0).length,'داواکاری نوێ'],[W.length,'کاڵای چاوەڕوان']].map(([v,n])=>`<div class="st"><b>${v}</b>${n}</div>`).join('');
  $('w').innerHTML=W.map(p=>`<div class="c"><div class="r" style="justify-content:flex-start">${safe(p.img)?`<img loading="lazy" class="th" src="${p.img}" alt="">`:''}<div><b>${esc(p.n)}</b><div>${money(p.p)}</div><div class="mu">${esc(p.seller)} ${esc(p.desc)}</div></div></div><div class="r"><button class="ok" data-ok="${esc(p.id)}">پەسەندکردن</button><button class="no" data-no="${esc(p.id)}">سڕینەوە</button></div></div>`).join('')||'<p class="mu">هیچ کاڵایەک چاوەڕوان نییە.</p>';
@@ -192,6 +192,45 @@ function drawMap(){
  if(all.length&&key!==fitted){map.fitBounds(all,{padding:[50,50],maxZoom:15});fitted=key}
 }
 setInterval(()=>drawMap(),3e4);
+/* کامێرای شۆفێر */
+const RTC={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
+const gathered=p=>new Promise(ok=>{if(p.iceGatheringState==='complete')return ok();setTimeout(ok,3000);p.addEventListener('icegatheringstatechange',()=>p.iceGatheringState==='complete'&&ok())});
+let cam=null,seenCam={};
+const camSet=(id,x)=>F.setDoc(ref('drivers',id),{cam:x},{mergeFields:['cam']});
+function camButtons(){$('cams').textContent=''}
+function camClose(tell=true){
+ if(!cam)return;const c=cam;cam=null;clearTimeout(c.timer);c.pc?.close();c.box.remove();
+ if(tell)camSet(c.id,{req:c.req,state:'off'}).catch(console.error);
+}
+function camOpen(x){
+ if(cam?.id===x.id&&cam.req===x.cam?.req)return;
+ camClose();
+ const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:40;background:#000;color:#fff;display:flex;flex-direction:column;padding:10px';
+ const msg=document.createElement('p'),v=document.createElement('video'),b=document.createElement('button');
+ msg.textContent='پەیوەندی بە کامێرای '+x.name+'…';v.autoplay=true;v.playsInline=true;v.muted=false;v.style.cssText='flex:1;min-height:0;width:100%';
+ b.textContent='داخستن';b.onclick=e=>{e.stopPropagation();camClose()};box.append(msg,v,b);document.body.append(box);
+ cam={id:x.id,req:x.cam.req,box,msg,v};
+ cam.timer=setTimeout(()=>{if(cam&&!cam.v.srcObject)msg.textContent='پەیوەندی نەکرا. دڵنیابە ئەپی شۆفێر کراوەیە.'},4e4);
+ camAnswer();
+}
+async function camAnswer(){
+ const c=cam,s=c&&LOC[c.id]?.cam;if(!s||s.req!==c.req||s.state!=='offer'||c.pc)return;
+ try{
+  const p=c.pc=new RTCPeerConnection(RTC);
+  p.ontrack=e=>{c.v.srcObject=e.streams[0];c.v.play().catch(()=>c.msg.textContent='دەست بە شاشەکە بدە بۆ کردنەوەی دەنگ.');c.msg.textContent='🔴 ڕاستەوخۆ'};
+  await p.setRemoteDescription({type:'offer',sdp:s.sdp});await p.setLocalDescription(await p.createAnswer());await gathered(p);
+  if(cam===c)await camSet(c.id,{req:c.req,state:'answer',sdp:p.localDescription.sdp});
+ }catch(e){console.error(e);c.msg.textContent='پەیوەندی سەرکەوتوو نەبوو.'}
+}
+/* کامێرای هەر شۆفێرێک کە خۆی داوای کردووە (کەوتمە ڕێ) بە خۆکاری دەکرێتەوە */
+function camWatch(){
+ for(const x of D){
+  const s=x.cam;if(!s)continue;
+  if(s.state==='offer'&&seenCam[x.id]!==s.req){seenCam[x.id]=s.req;camOpen({...x,cam:s})}
+  if(s.state==='off'&&cam?.id===x.id&&cam.req===s.req){cam.pc?.close();cam.v.srcObject=null;clearTimeout(cam.timer);cam.msg.textContent='شۆفێر کامێرای داخست.'}
+ }
+ camAnswer();
+}
 /* ئاگادارییەکانی کۆگا */
 let WM=[],WP=[];
 /* ئاگاداریی شۆفێرەکان */
@@ -276,7 +315,7 @@ gate(['manager','orders'],(u,d)=>{
   live('open',F.query(F.collection(db,'orders'),F.where('status','in',[0,1,2])),no),
   live('today',F.query(F.collection(db,'orders'),F.where('doneAt','>=',new Date().setHours(0,0,0,0))),no),
   F.onSnapshot(F.collection(db,'staff'),s=>{ST=s.docs.map(d=>({...d.data(),id:d.id}));D=ST.filter(x=>x.role==='driver');people();alerts();draw()},no),
-  watchReports(),F.onSnapshot(F.collection(db,'drivers'),s=>{LOC=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));drawMap()},()=>{}),...(me==='o'?[]:[watchStock()])];
+  watchReports(),F.onSnapshot(F.collection(db,'drivers'),s=>{LOC=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));drawMap();camWatch()},()=>{}),...(me==='o'?[]:[watchStock()])];
 });
 </script><script>(()=>{const b=document.createElement('div');b.setAttribute('role','status');b.textContent='ئینتەرنێت نییە';b.style.cssText='position:fixed;bottom:0;left:0;right:0;padding:8px;background:#b3261e;color:#fff;text-align:center;z-index:9999';const f=()=>navigator.onLine?b.remove():document.body.append(b);addEventListener('online',f);addEventListener('offline',f);f()})()</script>
 </body></html>
